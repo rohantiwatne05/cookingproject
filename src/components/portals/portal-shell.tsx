@@ -32,6 +32,11 @@ const portalLinks: Record<PortalKind, PortalLink[]> = {
   cook: [
     { label: "Dashboard", href: "/cook/dashboard", icon: LayoutDashboard },
     { label: "Schedule", href: "/cook/schedule", icon: CalendarDays },
+    {
+      label: "Completed visits",
+      href: "/cook/completed-visits",
+      icon: CalendarDays,
+    },
     { label: "Earnings", href: "/cook/earnings", icon: Banknote },
     { label: "Profile", href: "/cook/profile", icon: UserRound },
     { label: "Skills", href: "/cook/skills", icon: Sparkles },
@@ -52,6 +57,11 @@ const portalLinks: Record<PortalKind, PortalLink[]> = {
       icon: CircleUserRound,
     },
     { label: "Bookings", href: "/admin/bookings", icon: CalendarDays },
+    {
+      label: "Completed visits",
+      href: "/admin/completed-visits",
+      icon: CalendarDays,
+    },
     { label: "Subscriptions", href: "/admin/subscriptions", icon: Clock3 },
     { label: "Pricing", href: "/admin/pricing", icon: IndianRupee },
     { label: "Payments", href: "/admin/payments", icon: Banknote },
@@ -89,6 +99,8 @@ const adminDescriptions: Record<string, string> = {
   cooks: "Review approved cooks and the PIN codes they serve.",
   "cook-verification": "Review new cook applications before approving access.",
   bookings: "Find customer visits and review their current assignments.",
+  "completed-visits":
+    "Review service dates and the verified start and finish times for completed visits.",
   subscriptions: "Review weekly and monthly recurring booking series.",
   pricing: "Set the customer-facing launch base prices for cooking visits.",
   payments: "Manage cook payout settings and offline settlement records.",
@@ -119,7 +131,9 @@ export function PortalShell({
         ? (customerDescriptions[section] ?? descriptions.customer)
         : section === "schedule"
           ? "Your confirmed visits, customer menus, service addresses, and live visit timers."
-          : "Prepare for your next visit and keep your confirmed cooking schedule in one place.";
+          : section === "completed-visits"
+            ? "Review visits saved after customers verify cooking has finished."
+            : "Prepare for your next visit and keep your confirmed cooking schedule in one place.";
 
   return (
     <main className="bg-background portal-wash min-h-screen">

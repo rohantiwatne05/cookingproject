@@ -21,8 +21,14 @@ export type CookBookingRecord = Pick<
   | "created_at"
 >;
 
+export type CookBookingVisit = Pick<
+  Database["public"]["Tables"]["booking_visits"]["Row"],
+  "id" | "booking_id" | "service_date" | "started_at" | "completed_at"
+>;
+
 export type CookScheduleBooking = CookBookingRecord & {
   address: CookBookingAddress | null;
+  visits: CookBookingVisit[];
 };
 
 export async function listCookSchedule(
@@ -44,6 +50,7 @@ export async function listCookSchedule(
         bookingsResult.data?.map((booking) => ({
           ...booking,
           address: null,
+          visits: [],
         })) ?? [],
       error: bookingsResult.error,
     };
@@ -52,25 +59,43 @@ export async function listCookSchedule(
   const addressIds = [
     ...new Set(bookingsResult.data.map(({ address_id }) => address_id)),
   ];
-  const addressesResult = await supabase
-    .from("customer_addresses")
-    .select(
-      "id, user_id, label, address_line_1, address_line_2, landmark, city, state, postal_code, is_default, created_at",
-    )
-    .in("id", addressIds);
+  const bookingIds = bookingsResult.data.map(({ id }) => id);
+  const [addressesResult, visitsResult] = await Promise.all([
+    supabase
+      .from("customer_addresses")
+      .select(
+        "id, user_id, label, address_line_1, address_line_2, landmark, city, state, postal_code, is_default, created_at",
+      )
+      .in("id", addressIds),
+    supabase
+      .from("booking_visits")
+      .select("id, booking_id, service_date, started_at, completed_at")
+      .in("booking_id", bookingIds)
+      .order("service_date", { ascending: true }),
+  ]);
 
   if (addressesResult.error) {
     return { data: null, error: addressesResult.error };
+  }
+  if (visitsResult.error) {
+    return { data: null, error: visitsResult.error };
   }
 
   const addressesById = new Map(
     addressesResult.data.map((address) => [address.id, address]),
   );
+  const visitsByBookingId = new Map<string, CookBookingVisit[]>();
+  for (const visit of visitsResult.data) {
+    const visits = visitsByBookingId.get(visit.booking_id) ?? [];
+    visits.push(visit);
+    visitsByBookingId.set(visit.booking_id, visits);
+  }
 
   return {
     data: bookingsResult.data.map((booking) => ({
       ...booking,
       address: addressesById.get(booking.address_id) ?? null,
+      visits: visitsByBookingId.get(booking.id) ?? [],
     })),
     error: null,
   };

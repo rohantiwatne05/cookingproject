@@ -24,6 +24,7 @@ export default async function AdminOverview() {
     customersResult,
     applicationsResult,
     confirmedBookingsResult,
+    completedVisitsResult,
     supportRequestsResult,
     cooksResult,
   ] = await Promise.all([
@@ -39,6 +40,10 @@ export default async function AdminOverview() {
       .from("customer_bookings")
       .select("id", { count: "exact", head: true })
       .eq("status", "confirmed"),
+    admin
+      .from("booking_visits")
+      .select("id", { count: "exact", head: true })
+      .not("completed_at", "is", null),
     admin
       .from("cook_support_requests")
       .select("id", { count: "exact", head: true })
@@ -64,6 +69,11 @@ export default async function AdminOverview() {
   if (confirmedBookingsResult.error) {
     throw new Error("Unable to load confirmed booking totals.", {
       cause: confirmedBookingsResult.error,
+    });
+  }
+  if (completedVisitsResult.error) {
+    throw new Error("Unable to load completed visit totals.", {
+      cause: completedVisitsResult.error,
     });
   }
   if (supportRequestsResult.error) {
@@ -98,6 +108,13 @@ export default async function AdminOverview() {
       value: confirmedBookingsResult.count ?? 0,
       detail: "Current booking series",
       href: "/admin/bookings?status=confirmed",
+      icon: CalendarDays,
+    },
+    {
+      label: "Completed visits",
+      value: completedVisitsResult.count ?? 0,
+      detail: "Verified by both customer codes",
+      href: "/admin/completed-visits",
       icon: CalendarDays,
     },
     {

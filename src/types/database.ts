@@ -274,6 +274,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      booking_visits: {
+        Row: {
+          id: string;
+          booking_id: string;
+          service_date: string;
+          started_at: string | null;
+          completed_at: string | null;
+          start_code_attempts: number;
+          end_code_attempts: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          service_date: string;
+          started_at?: string | null;
+          completed_at?: string | null;
+          start_code_attempts?: number;
+          end_code_attempts?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          service_date?: string;
+          started_at?: string | null;
+          completed_at?: string | null;
+          start_code_attempts?: number;
+          end_code_attempts?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       catalogue_meals: {
         Row: {
           id: string;
@@ -584,6 +617,26 @@ export type Database = {
           p_start_time: string;
           p_assignment_mode: string;
           p_cook_id: string | null;
+        };
+        Returns: string;
+      };
+      ensure_customer_booking_visit: {
+        Args: { p_booking_id: string; p_service_date: string };
+        Returns: {
+          visit_id: string;
+          service_date: string;
+          started_at: string | null;
+          completed_at: string | null;
+          start_otp: string | null;
+          end_otp: string | null;
+        }[];
+      };
+      verify_cook_booking_visit_otp: {
+        Args: {
+          p_booking_id: string;
+          p_service_date: string;
+          p_phase: string;
+          p_otp: string;
         };
         Returns: string;
       };

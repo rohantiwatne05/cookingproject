@@ -6,6 +6,7 @@ import { AdminServicePricing } from "@/components/portals/admin-service-pricing"
 import { AdminRecordPayout } from "@/components/portals/admin-record-payout";
 import { AdminServiceAreas } from "@/components/portals/admin-service-areas";
 import { AdminSupportRequests } from "@/components/portals/admin-support-requests";
+import { AdminCompletedVisits } from "@/components/portals/admin-completed-visits";
 import { AdminCookDirectory } from "@/components/portals/admin-cook-directory";
 import { AdminCookReview } from "@/components/portals/admin-cook-review";
 import { PortalShell } from "@/components/portals/portal-shell";
@@ -24,6 +25,7 @@ const adminSections = new Set([
   "service-areas",
   "reports",
   "support-requests",
+  "completed-visits",
 ]);
 
 export default async function AdminSection({
@@ -135,6 +137,10 @@ export default async function AdminSection({
 
   if (section === "support-requests") {
     return <AdminSupportRequests admin={admin} />;
+  }
+
+  if (section === "completed-visits") {
+    return <AdminCompletedVisits admin={admin} searchParams={searchParams} />;
   }
 
   return <PortalShell kind="admin" section={section} />;

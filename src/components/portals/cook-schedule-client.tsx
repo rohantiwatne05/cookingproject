@@ -3,13 +3,27 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Clock3, MapPin, ShoppingBasket } from "lucide-react";
-import type { CookScheduleBooking } from "@/lib/database/cook-bookings";
-import { getNextCookVisit, type CookVisitWindow } from "@/lib/cook-schedule";
+import type {
+  CookBookingVisit,
+  CookScheduleBooking,
+} from "@/lib/database/cook-bookings";
+import {
+  getCookVisitWindowForDate,
+  getNextCookVisit,
+  type CookVisitWindow,
+} from "@/lib/cook-schedule";
 import { formatTimeInIndia } from "@/lib/format-time";
 import type { BookingMenuItemSnapshot } from "@/lib/validation/customer-booking";
+import { CookVisitOtp } from "@/components/portals/cook-visit-otp";
 
 type CookScheduleEntry = CookScheduleBooking & {
   selectedItems: BookingMenuItemSnapshot[];
+};
+
+type ScheduledVisit = {
+  booking: CookScheduleEntry;
+  visit: CookVisitWindow | null;
+  progress: CookBookingVisit | null;
 };
 
 function formatDate(timestamp: number) {
@@ -66,27 +80,43 @@ export function CookScheduleClient({
     return () => window.clearInterval(intervalId);
   }, []);
 
-  const schedule = useMemo((): {
-    booking: CookScheduleEntry;
-    visit: CookVisitWindow | null;
-  }[] => {
-    const entries = bookings.map((booking) => ({
-      booking,
-      visit: now === null ? null : getNextCookVisit(booking, new Date(now)),
-    }));
+  const schedule = useMemo((): ScheduledVisit[] => {
+    if (now === null) {
+      return bookings.map((booking) => ({
+        booking,
+        visit: null,
+        progress: null,
+      }));
+    }
 
-    if (now === null) return entries;
+    const entries: ScheduledVisit[] = [];
+    for (const booking of bookings) {
+      const visitDates = new Set<string>();
+      for (const progress of booking.visits) {
+        visitDates.add(progress.service_date);
+        if (progress.completed_at) continue;
+        entries.push({
+          booking,
+          visit: getCookVisitWindowForDate(booking, progress.service_date),
+          progress,
+        });
+      }
 
-    return entries
-      .filter(
-        (
-          entry,
-        ): entry is {
-          booking: CookScheduleEntry;
-          visit: CookVisitWindow;
-        } => entry.visit !== null,
-      )
-      .sort((left, right) => left.visit.startAt - right.visit.startAt);
+      const upcomingVisit = getNextCookVisit(booking, new Date(now));
+      if (upcomingVisit && !visitDates.has(upcomingVisit.serviceDate)) {
+        entries.push({
+          booking,
+          visit: upcomingVisit,
+          progress: null,
+        });
+      }
+    }
+
+    return entries.sort((left, right) => {
+      if (!left.visit) return -1;
+      if (!right.visit) return 1;
+      return left.visit.startAt - right.visit.startAt;
+    });
   }, [bookings, now]);
   const visibleSchedule = limit ? schedule.slice(0, limit) : schedule;
 
@@ -108,11 +138,17 @@ export function CookScheduleClient({
   if (schedule.length === 0) {
     return (
       <div className="border-border bg-card mt-8 rounded-2xl border border-dashed p-7 text-center">
-        <p className="font-serif text-2xl">No upcoming visits</p>
+        <p className="font-serif text-2xl">No upcoming or unfinished visits</p>
         <p className="text-muted-foreground mt-2 leading-relaxed">
-          Your one-time bookings have passed. New confirmed visits will appear
-          here.
+          New confirmed visits will appear here. Verified visits are saved in
+          your completed visit history.
         </p>
+        <Link
+          href="/cook/completed-visits"
+          className="text-primary mt-4 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+        >
+          View completed visits
+        </Link>
       </div>
     );
   }
@@ -120,22 +156,30 @@ export function CookScheduleClient({
   return (
     <>
       <ol className="mt-8 space-y-5">
-        {visibleSchedule.map(({ booking, visit }) => {
+        {visibleSchedule.map(({ booking, visit, progress }) => {
           const dateTimestamp =
             visit?.startAt ??
             (booking.service_date
               ? Date.parse(`${booking.service_date}T12:00:00.000Z`)
               : null);
           const isInProgress =
-            visit !== null && now !== null && now >= visit.startAt;
+            progress?.started_at !== null && progress?.started_at !== undefined;
+          const hasVisitEnded =
+            visit !== null && now !== null && now >= visit.endAt;
           const targetAt =
-            visit === null ? null : isInProgress ? visit.endAt : visit.startAt;
+            visit === null
+              ? null
+              : isInProgress
+                ? visit.endAt
+                : now !== null && now < visit.startAt
+                  ? visit.startAt
+                  : null;
           const countdownLabel = isInProgress
             ? "Time left in visit"
             : "Visit starts in";
 
           return (
-            <li key={booking.id}>
+            <li key={`${booking.id}-${visit?.serviceDate ?? "loading"}`}>
               <article className="rg-card grid gap-6 p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
                 <div>
                   <p className="inline-flex items-center gap-2 font-semibold">
@@ -258,6 +302,14 @@ export function CookScheduleClient({
                         {formatCountdown(targetAt - now)}
                       </p>
                     </>
+                  ) : hasVisitEnded && !isInProgress ? (
+                    <p role="status" className="text-muted-foreground text-sm">
+                      Scheduled visit ended
+                    </p>
+                  ) : visit && now !== null && now >= visit.startAt ? (
+                    <p role="status" className="text-muted-foreground text-sm">
+                      Waiting for start code
+                    </p>
                   ) : (
                     <p role="status" className="text-muted-foreground text-sm">
                       Preparing visit timer
@@ -271,6 +323,27 @@ export function CookScheduleClient({
                     </p>
                   )}
                 </div>
+                {visit && (
+                  <div className="md:col-span-2">
+                    {progress ? (
+                      <CookVisitOtp
+                        bookingId={booking.id}
+                        serviceDate={visit.serviceDate}
+                        startedAt={progress.started_at}
+                        completedAt={progress.completed_at}
+                        visitExpired={hasVisitEnded}
+                        visitNotStarted={now !== null && now < visit.startAt}
+                      />
+                    ) : (
+                      <p className="border-border bg-muted/50 text-muted-foreground mt-5 rounded-xl border p-4 text-sm leading-relaxed">
+                        {now !== null &&
+                        visit.startAt - now > 62 * 24 * 60 * 60 * 1000
+                          ? "Start and finish codes will be prepared closer to the visit. The customer can check their booking details within two months."
+                          : "The customer needs to open their booking details to prepare the start and finish codes."}
+                      </p>
+                    )}
+                  </div>
+                )}
               </article>
             </li>
           );
@@ -281,7 +354,7 @@ export function CookScheduleClient({
           href="/cook/schedule"
           className="text-primary mt-4 inline-flex font-bold underline underline-offset-4"
         >
-          View all {schedule.length} upcoming visits
+          View all {schedule.length} visits
         </Link>
       )}
     </>

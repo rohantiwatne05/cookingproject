@@ -5,9 +5,15 @@ import { CustomerBookingControls } from "@/components/portals/customer-booking-c
 import { listCustomerAddresses } from "@/lib/database/customer-addresses";
 import { listCustomerBookings } from "@/lib/database/customer-bookings";
 import { getNextCookVisit } from "@/lib/cook-schedule";
+import {
+  ensureCustomerBookingVisit,
+  listCustomerCompletedVisits,
+  type CustomerBookingVisitCodes,
+} from "@/lib/database/booking-visits";
 import { isCustomerBookingChangeAllowed } from "@/lib/customer-booking-management";
 import { requireCustomerSession } from "@/lib/supabase/customer-session";
 import { bookingMenuItemsSnapshotSchema } from "@/lib/validation/customer-booking";
+import { CompletedVisitHistory } from "@/components/portals/completed-visit-history";
 
 const weekdayNames = [
   "",
@@ -55,6 +61,48 @@ export default async function CustomerBookingsPage({
     ]),
   );
   const now = new Date();
+  const allBookings = bookingsResult.data ?? [];
+  const completedVisitsResult =
+    view === "history"
+      ? await listCustomerCompletedVisits(
+          supabase,
+          allBookings.map((booking) => booking.id),
+        )
+      : { data: [], error: null };
+  if (completedVisitsResult.error) {
+    throw new Error("Unable to load completed visit history.", {
+      cause: completedVisitsResult.error,
+    });
+  }
+  const completedVisits = completedVisitsResult.data ?? [];
+  const completedVisitKeys = new Set(
+    completedVisits.map((visit) => `${visit.booking_id}:${visit.service_date}`),
+  );
+  const bookingsById = new Map(
+    allBookings.map((booking) => [booking.id, booking]),
+  );
+  const completedHistory = completedVisits.map((visit) => {
+    const booking = bookingsById.get(visit.booking_id);
+    if (!booking || !visit.started_at || !visit.completed_at) {
+      throw new Error(
+        "A completed visit is missing its booking or timestamps.",
+      );
+    }
+
+    return {
+      id: visit.id,
+      serviceDate: visit.service_date,
+      startedAt: visit.started_at,
+      completedAt: visit.completed_at,
+      cookName: booking.cook_name,
+      customerName: null,
+      menuItems: bookingMenuItemsSnapshotSchema
+        .parse(booking.selected_items)
+        .map(
+          (item) => `${item.name}${item.kind === "extra" ? " (extra)" : ""}`,
+        ),
+    };
+  });
   const bookings = (bookingsResult.data ?? []).filter((booking) => {
     if (view === "subscriptions") {
       return (
@@ -65,13 +113,68 @@ export default async function CustomerBookingsPage({
       return (
         booking.status === "cancelled" ||
         (booking.schedule_type === "one_time" &&
-          getNextCookVisit(booking, now) === null)
+          getNextCookVisit(booking, now) === null &&
+          !completedVisitKeys.has(
+            `${booking.id}:${booking.service_date ?? ""}`,
+          ))
       );
     }
     return (
       booking.status === "confirmed" && getNextCookVisit(booking, now) !== null
     );
   });
+  const visitCodesByBookingId = new Map<
+    string,
+    {
+      codes: CustomerBookingVisitCodes | null;
+      error: boolean;
+      tooEarly: boolean;
+    }
+  >();
+
+  if (view !== "history") {
+    const visitCodeResults = await Promise.all(
+      bookings.map(async (booking) => {
+        const nextVisit = getNextCookVisit(booking, now);
+        if (!nextVisit) {
+          return {
+            bookingId: booking.id,
+            codes: null,
+            error: false,
+            tooEarly: false,
+          };
+        }
+        if (nextVisit.startAt - now.getTime() > 62 * 24 * 60 * 60 * 1000) {
+          return {
+            bookingId: booking.id,
+            codes: null,
+            error: false,
+            tooEarly: true,
+          };
+        }
+
+        const result = await ensureCustomerBookingVisit(
+          supabase,
+          booking.id,
+          nextVisit.serviceDate,
+        );
+        return {
+          bookingId: booking.id,
+          codes: result.data?.[0] ?? null,
+          error: Boolean(result.error),
+          tooEarly: false,
+        };
+      }),
+    );
+
+    for (const result of visitCodeResults) {
+      visitCodesByBookingId.set(result.bookingId, {
+        codes: result.codes,
+        error: result.error,
+        tooEarly: result.tooEarly,
+      });
+    }
+  }
 
   return (
     <PortalShell kind="customer" section="bookings">
@@ -111,7 +214,16 @@ export default async function CustomerBookingsPage({
         ))}
       </nav>
 
-      {bookings.length === 0 ? (
+      {view === "history" && completedHistory.length > 0 && (
+        <CompletedVisitHistory
+          visits={completedHistory}
+          heading="Verified completed visits"
+          description="Visits are saved here only after your cook verifies the finish code."
+        />
+      )}
+
+      {bookings.length === 0 &&
+      !(view === "history" && completedHistory.length > 0) ? (
         <div className="border-border bg-background mt-8 rounded-2xl border border-dashed p-6">
           <p className="font-semibold">
             {view === "history"
@@ -122,101 +234,191 @@ export default async function CustomerBookingsPage({
           </p>
           <p className="text-muted-foreground mt-2 leading-relaxed">
             {view === "history"
-              ? "Completed and cancelled visits will appear here."
+              ? "Verified completed visits and cancelled bookings will appear here."
               : "Choose dishes from the menu to start a new home-cooking booking."}
           </p>
         </div>
       ) : (
-        <ul className="mt-8 space-y-4">
-          {bookings.map((booking) => {
-            const timing =
-              booking.schedule_type === "one_time"
-                ? `One-time · ${booking.service_date}`
-                : booking.recurrence_frequency === "monthly"
-                  ? `Monthly · From ${booking.subscription_start_date ?? "saved start date"} · Same calendar date each month`
-                  : `Weekly · From ${booking.subscription_start_date ?? "saved start date"} · ${(
-                      booking.weekdays ?? []
-                    )
-                      .map((day) => weekdayNames[day])
-                      .join(", ")}`;
-            const selectedItems = bookingMenuItemsSnapshotSchema.parse(
-              booking.selected_items,
-            );
-
-            return (
-              <li key={booking.id}>
-                <article className="border-border bg-background rounded-2xl border p-5 sm:p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <p className="text-accent text-xs font-bold tracking-wider uppercase">
-                        {view === "history"
-                          ? booking.status === "cancelled"
-                            ? "Cancelled visit"
-                            : "Completed visit"
-                          : booking.schedule_type === "recurring"
-                            ? booking.recurrence_frequency === "monthly"
-                              ? "Monthly subscription"
-                              : "Weekly subscription"
-                            : "Upcoming visit"}
-                      </p>
-                      <h2 className="mt-2 font-serif text-2xl">
-                        {booking.cuisine
-                          ? `${booking.cuisine} cooking`
-                          : "Home cooking"}
-                      </h2>
-                    </div>
-                    <span className="bg-sage-soft text-primary inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold">
-                      <ChefHat size={16} aria-hidden="true" />
-                      {booking.cook_name}
-                    </span>
-                  </div>
-                  <div className="text-muted-foreground mt-5 grid gap-3 text-sm sm:grid-cols-2">
-                    <p className="inline-flex items-center gap-2">
-                      <CalendarDays size={16} aria-hidden="true" />
-                      {timing}
-                    </p>
-                    <p>{booking.start_time.slice(0, 5)} IST</p>
-                    {booking.party_size !== null && (
-                      <p>
-                        {booking.party_size}{" "}
-                        {booking.party_size === 1 ? "person" : "people"}
-                      </p>
-                    )}
-                    <p>
-                      {addressLabels.get(booking.address_id) ?? "Saved address"}
-                    </p>
-                    <p>
-                      {booking.assignment_mode === "auto"
-                        ? "Automatically assigned"
-                        : "Cook selected by you"}
-                    </p>
-                  </div>
-                  {selectedItems.length > 0 && (
-                    <p className="text-muted-foreground mt-5 border-t pt-4 text-sm">
-                      <span className="text-foreground font-semibold">
-                        Menu:
-                      </span>{" "}
-                      {selectedItems
-                        .map((item) =>
-                          item.kind === "extra"
-                            ? `${item.name} (optional extra)`
-                            : item.name,
+        <>
+          {view === "history" && bookings.length > 0 && (
+            <h2 className="mt-8 font-serif text-2xl">
+              Cancelled or unverified past bookings
+            </h2>
+          )}
+          {bookings.length > 0 && (
+            <ul className="mt-4 space-y-4">
+              {bookings.map((booking) => {
+                const visitCodes = visitCodesByBookingId.get(booking.id);
+                const timing =
+                  booking.schedule_type === "one_time"
+                    ? `One-time · ${booking.service_date}`
+                    : booking.recurrence_frequency === "monthly"
+                      ? `Monthly · From ${booking.subscription_start_date ?? "saved start date"} · Same calendar date each month`
+                      : `Weekly · From ${booking.subscription_start_date ?? "saved start date"} · ${(
+                          booking.weekdays ?? []
                         )
-                        .join(", ")}
-                    </p>
-                  )}
-                  {view !== "history" && (
-                    <CustomerBookingControls
-                      key={`${booking.id}-${booking.service_date ?? booking.weekdays?.join("-") ?? ""}-${booking.start_time}`}
-                      booking={booking}
-                      canChange={isCustomerBookingChangeAllowed(booking, now)}
-                    />
-                  )}
-                </article>
-              </li>
-            );
-          })}
-        </ul>
+                          .map((day) => weekdayNames[day])
+                          .join(", ")}`;
+                const selectedItems = bookingMenuItemsSnapshotSchema.parse(
+                  booking.selected_items,
+                );
+
+                return (
+                  <li key={booking.id}>
+                    <article className="border-border bg-background rounded-2xl border p-5 sm:p-6">
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div>
+                          <p className="text-accent text-xs font-bold tracking-wider uppercase">
+                            {view === "history"
+                              ? booking.status === "cancelled"
+                                ? "Cancelled booking"
+                                : "Past scheduled visit · not verified"
+                              : booking.schedule_type === "recurring"
+                                ? booking.recurrence_frequency === "monthly"
+                                  ? "Monthly subscription"
+                                  : "Weekly subscription"
+                                : "Upcoming visit"}
+                          </p>
+                          <h2 className="mt-2 font-serif text-2xl">
+                            {booking.cuisine
+                              ? `${booking.cuisine} cooking`
+                              : "Home cooking"}
+                          </h2>
+                        </div>
+                        <span className="bg-sage-soft text-primary inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold">
+                          <ChefHat size={16} aria-hidden="true" />
+                          {booking.cook_name}
+                        </span>
+                      </div>
+                      <div className="text-muted-foreground mt-5 grid gap-3 text-sm sm:grid-cols-2">
+                        <p className="inline-flex items-center gap-2">
+                          <CalendarDays size={16} aria-hidden="true" />
+                          {timing}
+                        </p>
+                        <p>{booking.start_time.slice(0, 5)} IST</p>
+                        {booking.party_size !== null && (
+                          <p>
+                            {booking.party_size}{" "}
+                            {booking.party_size === 1 ? "person" : "people"}
+                          </p>
+                        )}
+                        <p>
+                          {addressLabels.get(booking.address_id) ??
+                            "Saved address"}
+                        </p>
+                        <p>
+                          {booking.assignment_mode === "auto"
+                            ? "Automatically assigned"
+                            : "Cook selected by you"}
+                        </p>
+                      </div>
+                      {selectedItems.length > 0 && (
+                        <p className="text-muted-foreground mt-5 border-t pt-4 text-sm">
+                          <span className="text-foreground font-semibold">
+                            Menu:
+                          </span>{" "}
+                          {selectedItems
+                            .map((item) =>
+                              item.kind === "extra"
+                                ? `${item.name} (optional extra)`
+                                : item.name,
+                            )
+                            .join(", ")}
+                        </p>
+                      )}
+                      {view !== "history" && (
+                        <section
+                          aria-label="Visit verification codes"
+                          className="border-border bg-sun-soft/30 mt-5 rounded-2xl border p-4 sm:p-5"
+                        >
+                          <h3 className="font-semibold">Visit codes</h3>
+                          {visitCodes?.error ? (
+                            <div
+                              role="alert"
+                              className="mt-2 flex flex-wrap items-center justify-between gap-3 text-sm"
+                            >
+                              <p className="text-muted-foreground">
+                                We could not prepare these codes. Refresh the
+                                page and try again.
+                              </p>
+                              <Link
+                                href="/customer/bookings"
+                                className="text-primary inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+                              >
+                                Refresh codes
+                              </Link>
+                            </div>
+                          ) : visitCodes?.tooEarly ? (
+                            <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+                              Codes will be available closer to your visit.
+                              Check this page again within two months.
+                            </p>
+                          ) : visitCodes?.codes ? (
+                            visitCodes.codes.completed_at ? (
+                              <p
+                                role="status"
+                                className="text-muted-foreground mt-2 text-sm"
+                              >
+                                This visit is verified as complete.
+                              </p>
+                            ) : (
+                              <>
+                                <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+                                  Share each code with your cook at the right
+                                  time. The cook can’t see these codes in their
+                                  account.
+                                </p>
+                                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                                  <div className="border-border bg-background rounded-xl border p-3">
+                                    <p className="text-muted-foreground text-xs font-semibold">
+                                      Start code
+                                    </p>
+                                    <p className="text-primary mt-1 font-mono text-2xl font-bold tracking-[0.2em] tabular-nums">
+                                      {visitCodes.codes.start_otp ?? "Verified"}
+                                    </p>
+                                    <p className="text-muted-foreground mt-1 text-xs">
+                                      Share when cooking begins.
+                                    </p>
+                                  </div>
+                                  <div className="border-border bg-background rounded-xl border p-3">
+                                    <p className="text-muted-foreground text-xs font-semibold">
+                                      Finish code
+                                    </p>
+                                    <p className="text-primary mt-1 font-mono text-2xl font-bold tracking-[0.2em] tabular-nums">
+                                      {visitCodes.codes.end_otp ?? "Verified"}
+                                    </p>
+                                    <p className="text-muted-foreground mt-1 text-xs">
+                                      Share after cooking is finished.
+                                    </p>
+                                  </div>
+                                </div>
+                              </>
+                            )
+                          ) : (
+                            <p className="text-muted-foreground mt-2 text-sm">
+                              Codes are not available for this visit. Refresh
+                              the page or contact support.
+                            </p>
+                          )}
+                        </section>
+                      )}
+                      {view !== "history" && (
+                        <CustomerBookingControls
+                          key={`${booking.id}-${booking.service_date ?? booking.weekdays?.join("-") ?? ""}-${booking.start_time}`}
+                          booking={booking}
+                          canChange={isCustomerBookingChangeAllowed(
+                            booking,
+                            now,
+                          )}
+                        />
+                      )}
+                    </article>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
       )}
     </PortalShell>
   );

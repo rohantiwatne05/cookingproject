@@ -4,6 +4,7 @@ import { CookProfileSettings } from "@/components/portals/cook-profile-settings"
 import { CookSkillsSettings } from "@/components/portals/cook-skills-settings";
 import { CookAvailabilitySettings } from "@/components/portals/cook-availability-settings";
 import { CookBookingSupport } from "@/components/portals/cook-booking-support";
+import { CookCompletedVisits } from "@/components/portals/cook-completed-visits";
 import { PortalShell } from "@/components/portals/portal-shell";
 import { requireCookSession } from "@/lib/supabase/cook-session";
 
@@ -13,12 +14,15 @@ const cookSections = new Set([
   "availability",
   "booking-requests",
   "earnings",
+  "completed-visits",
 ]);
 
 export default async function CookSection({
   params,
+  searchParams,
 }: {
   params: Promise<{ section: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { section } = await params;
 
@@ -26,7 +30,7 @@ export default async function CookSection({
     notFound();
   }
 
-  const { profile } = await requireCookSession();
+  const { profile, supabase, userId } = await requireCookSession();
 
   if (section === "profile") {
     return (
@@ -58,6 +62,16 @@ export default async function CookSection({
 
   if (section === "booking-requests") {
     return <CookBookingSupport />;
+  }
+
+  if (section === "completed-visits") {
+    return (
+      <CookCompletedVisits
+        supabase={supabase}
+        userId={userId}
+        searchParams={searchParams}
+      />
+    );
   }
 
   return <PortalShell kind="cook" section={section} />;

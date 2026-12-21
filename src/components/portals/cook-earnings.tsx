@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CalendarCheck, Clock3, IndianRupee } from "lucide-react";
 import { PortalShell } from "@/components/portals/portal-shell";
 import {
@@ -65,7 +66,7 @@ export async function CookEarnings() {
             {formatEarningAmount(earnings.earnedAmount)}
           </p>
           <p className="text-on-primary-soft mt-1 text-sm">
-            Earned from completed visits
+            Estimated value from visits past scheduled end
           </p>
         </div>
         <div className="border-border bg-card rounded-2xl border p-6">
@@ -80,18 +81,19 @@ export async function CookEarnings() {
       </div>
 
       <p className="bg-sun-soft/45 mt-6 rounded-xl px-4 py-3 text-sm leading-relaxed">
-        Earnings appear after each scheduled visit end time. Amounts are
-        estimates until payments are enabled and settled by admin.
+        Earnings estimates use scheduled end times, not OTP verification.
+        Amounts are estimates until payments are enabled and settled by admin.
+        Verified completed visits are tracked separately.
       </p>
 
-      <section className="mt-8" aria-labelledby="completed-earnings-heading">
+      <section className="mt-8" aria-labelledby="scheduled-earnings-heading">
         <div className="flex items-end justify-between gap-4">
-          <h2 id="completed-earnings-heading" className="font-serif text-2xl">
-            Completed visits
+          <h2 id="scheduled-earnings-heading" className="font-serif text-2xl">
+            Visits past scheduled end
           </h2>
           <span className="text-muted-foreground text-sm">
             {earnings.completedVisits}{" "}
-            {earnings.completedVisits === 1 ? "visit" : "visits"}
+            {earnings.completedVisits === 1 ? "estimate" : "estimates"}
           </span>
         </div>
 
@@ -100,9 +102,11 @@ export async function CookEarnings() {
             <span className="bg-sage-soft text-primary mx-auto grid size-12 place-items-center rounded-full">
               <CalendarCheck size={22} aria-hidden="true" />
             </span>
-            <p className="mt-4 font-serif text-2xl">No completed visits yet</p>
+            <p className="mt-4 font-serif text-2xl">
+              No visits past their scheduled end time yet
+            </p>
             <p className="text-muted-foreground mt-2 text-sm">
-              Completed-visit earnings will appear after the scheduled end time.
+              Earnings estimates appear here after the scheduled end time.
             </p>
           </div>
         ) : (
@@ -121,7 +125,7 @@ export async function CookEarnings() {
                         : "One-time visit"}
                   </p>
                   <p className="text-muted-foreground mt-1 text-sm">
-                    Completed{" "}
+                    Scheduled end passed{" "}
                     {new Intl.DateTimeFormat("en-IN", {
                       dateStyle: "medium",
                       timeZone: "Asia/Kolkata",
@@ -140,6 +144,12 @@ export async function CookEarnings() {
             ))}
           </ol>
         )}
+        <Link
+          href="/cook/completed-visits"
+          className="text-primary mt-4 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+        >
+          View OTP-verified completed visits
+        </Link>
       </section>
       <section className="mt-8" aria-labelledby="payout-history-heading">
         <h2 id="payout-history-heading" className="font-serif text-2xl">
