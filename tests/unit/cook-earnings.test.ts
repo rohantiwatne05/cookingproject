@@ -39,6 +39,17 @@ describe("calculateCookEarnings", () => {
     expect(result.pendingAmount).toBe(0);
   });
 
+  it("scales cook earnings with the selected cooking duration", () => {
+    const result = calculateCookEarnings(
+      [booking({ party_size: 3, end_time: "10:30:00" })],
+      65,
+      new Date("2030-01-05T05:00:00.000Z"),
+      { oneTime: 180, weekly: 2_000, monthly: 5_000 },
+    );
+
+    expect(result.earnedAmount).toBe(176);
+  });
+
   it("splits weekly plan value across selected weekdays", () => {
     const result = calculateCookEarnings(
       [

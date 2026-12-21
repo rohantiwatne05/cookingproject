@@ -6,6 +6,7 @@ import {
   ChefHat,
   CircleUserRound,
   Clock3,
+  IndianRupee,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -52,6 +53,7 @@ const portalLinks: Record<PortalKind, PortalLink[]> = {
     },
     { label: "Bookings", href: "/admin/bookings", icon: CalendarDays },
     { label: "Subscriptions", href: "/admin/subscriptions", icon: Clock3 },
+    { label: "Pricing", href: "/admin/pricing", icon: IndianRupee },
     { label: "Payments", href: "/admin/payments", icon: Banknote },
     { label: "Service areas", href: "/admin/service-areas", icon: MapPin },
     {
@@ -88,6 +90,7 @@ const adminDescriptions: Record<string, string> = {
   "cook-verification": "Review new cook applications before approving access.",
   bookings: "Find customer visits and review their current assignments.",
   subscriptions: "Review weekly and monthly recurring booking series.",
+  pricing: "Set the customer-facing launch base prices for cooking visits.",
   payments: "Manage cook payout settings and offline settlement records.",
   "service-areas": "Check PIN-code coverage and booking readiness.",
   "support-requests": "Review cook support requests and share an update.",

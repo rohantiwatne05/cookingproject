@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { AdminCustomers } from "@/components/portals/admin-customers";
 import { AdminBookings } from "@/components/portals/admin-bookings";
 import { AdminPayoutSettings } from "@/components/portals/admin-payout-settings";
+import { AdminServicePricing } from "@/components/portals/admin-service-pricing";
 import { AdminRecordPayout } from "@/components/portals/admin-record-payout";
 import { AdminServiceAreas } from "@/components/portals/admin-service-areas";
 import { AdminSupportRequests } from "@/components/portals/admin-support-requests";
@@ -9,6 +10,7 @@ import { AdminCookDirectory } from "@/components/portals/admin-cook-directory";
 import { AdminCookReview } from "@/components/portals/admin-cook-review";
 import { PortalShell } from "@/components/portals/portal-shell";
 import { requireAdminSession } from "@/lib/supabase/admin-session";
+import { getServiceBasePrices } from "@/lib/service-pricing-settings";
 
 const adminSections = new Set([
   "overview",
@@ -18,6 +20,7 @@ const adminSections = new Set([
   "bookings",
   "subscriptions",
   "payments",
+  "pricing",
   "service-areas",
   "reports",
   "support-requests",
@@ -75,6 +78,21 @@ export default async function AdminSection({
 
   if (section === "service-areas") {
     return <AdminServiceAreas admin={admin} />;
+  }
+
+  if (section === "pricing") {
+    const initialPrices = await getServiceBasePrices(admin);
+
+    return (
+      <PortalShell kind="admin" section="pricing">
+        <p className="text-muted-foreground mt-8 max-w-2xl leading-relaxed">
+          Configure the launch base price for 60-minute visits. Longer cooking
+          sessions are priced proportionally; existing comparison prices are
+          unchanged.
+        </p>
+        <AdminServicePricing initialPrices={initialPrices} />
+      </PortalShell>
+    );
   }
 
   if (section === "payments") {

@@ -6,7 +6,13 @@ import { CustomerLoginForm } from "@/components/auth/customer-login-form";
 import { CustomerRegistrationForm } from "@/components/auth/customer-registration-form";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
-import { formatIndianRupees, servicePricing } from "@/lib/pricing";
+import { connection } from "next/server";
+import {
+  formatIndianRupees,
+  getServicePricingCatalog,
+  type ServicePricingPlan,
+} from "@/lib/pricing";
+import { getServiceBasePrices } from "@/lib/service-pricing-settings";
 
 const pages = {
   "how-it-works": {
@@ -156,6 +162,14 @@ export default async function MarketingPage({
     );
   }
 
+  let pricingPlans: ServicePricingPlan[] = [];
+  if (slug === "pricing") {
+    await connection();
+    pricingPlans = Object.values(
+      getServicePricingCatalog(await getServiceBasePrices()),
+    );
+  }
+
   return (
     <>
       <SiteHeader />
@@ -266,7 +280,7 @@ export default async function MarketingPage({
               </h2>
             </div>
             <ul className="mt-8 grid gap-4 lg:grid-cols-3">
-              {Object.values(servicePricing).map((plan, index) => (
+              {pricingPlans.map((plan, index) => (
                 <li key={plan.name}>
                   <article
                     className={`h-full rounded-3xl border p-6 shadow-[0_12px_36px_rgba(46,40,42,0.055)] transition-transform hover:-translate-y-0.5 sm:p-7 ${
