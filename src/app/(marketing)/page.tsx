@@ -38,7 +38,7 @@ export default function HomePage() {
     <>
       <SiteHeader />
       <main>
-        <section className="bg-primary-deep relative isolate mx-auto mt-7 grid max-w-[1320px] gap-9 overflow-hidden rounded-[2rem] px-5 py-8 shadow-[0_32px_90px_rgba(46,40,42,0.18)] sm:rounded-[2.5rem] sm:px-8 sm:py-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-12 lg:rounded-[3rem] lg:px-12 lg:py-12">
+        <section className="portal-wash border-border/70 bg-card relative isolate mx-auto mt-7 grid max-w-[1320px] gap-9 overflow-hidden rounded-[2rem] border px-5 py-8 shadow-[0_28px_75px_rgba(46,40,42,0.11)] sm:rounded-[2.5rem] sm:px-8 sm:py-10 md:grid-cols-[0.95fr_1.05fr] md:items-center md:gap-8 lg:gap-12 lg:rounded-[3rem] lg:px-12 lg:py-12">
           <div
             className="hero-ambient pointer-events-none absolute inset-0 z-0"
             aria-hidden="true"
@@ -47,7 +47,7 @@ export default function HomePage() {
             <span className="hero-ambient__glow hero-ambient__glow--saffron" />
           </div>
           <div className="relative z-10 flex flex-col items-start">
-            <div className="text-primary-foreground mb-7 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold backdrop-blur">
+            <div className="border-primary/10 bg-background/80 text-primary mb-7 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold backdrop-blur">
               <MapPin size={16} aria-hidden="true" /> Thoughtfully starting in
               Pune
             </div>
@@ -56,37 +56,37 @@ export default function HomePage() {
             </p>
             <h1
               aria-label="Good food feels closer to home."
-              className="text-primary-foreground max-w-2xl font-serif text-5xl leading-[1.01] tracking-[-0.045em] text-balance sm:text-6xl lg:text-7xl"
+              className="text-foreground max-w-2xl font-serif text-5xl leading-[1.01] tracking-[-0.045em] text-balance sm:text-6xl md:text-5xl lg:text-7xl"
             >
               Good food feels{" "}
-              <HeroSplitText text="closer" className="text-saffron italic" /> to
+              <HeroSplitText text="closer" className="text-primary italic" /> to
               home.
             </h1>
-            <p className="text-on-primary-soft mt-7 max-w-lg text-lg leading-[1.75] text-pretty">
+            <p className="text-muted-foreground mt-7 max-w-lg text-lg leading-[1.75] text-pretty">
               Find a professional cook for your own kitchen. You bring the
               ingredients; they bring the skill, care, and a little more room in
               your day.
             </p>
-            <div className="mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+            <div className="mt-9 flex w-full flex-col gap-3 lg:w-auto lg:flex-row lg:items-center">
               <Link
                 href="/register"
-                className="bg-background text-foreground hover:bg-sun-soft inline-flex min-h-14 items-center justify-center gap-2 rounded-full px-7 py-4 font-bold shadow-[0_12px_30px_rgba(20,12,22,0.22)] transition-all hover:-translate-y-0.5 hover:shadow-lg"
+                className="rg-action rg-action--primary text-on-primary min-h-14 px-7 py-4 shadow-sm hover:shadow-lg"
               >
                 Find a cook <ArrowRight size={18} aria-hidden="true" />
               </Link>
               <Link
                 href="/how-it-works"
-                className="text-primary-foreground hover:text-saffron inline-flex min-h-14 items-center justify-center gap-2 rounded-full px-5 py-4 font-bold transition-colors"
+                className="rg-action rg-action--secondary min-h-14 px-5 py-4"
               >
                 See how it works <ArrowDownRight size={17} aria-hidden="true" />
               </Link>
             </div>
-            <div className="text-on-primary-soft mt-10 flex items-center gap-3 border-t border-white/15 pt-5 text-sm">
-              <span className="text-saffron grid size-9 shrink-0 place-items-center rounded-full bg-white/10">
+            <div className="text-muted-foreground border-border mt-10 flex items-center gap-3 border-t pt-5 text-sm">
+              <span className="bg-sage-soft text-primary grid size-9 shrink-0 place-items-center rounded-full">
                 <Check size={17} aria-hidden="true" />
               </span>
               <span>
-                <span className="text-primary-foreground block font-bold">
+                <span className="text-foreground block font-bold">
                   Groceries stay yours.
                 </span>
                 The cooking happens at home.
@@ -94,8 +94,8 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="relative z-10 rounded-[2rem] border border-white/15 bg-white/5 p-2 shadow-[0_28px_80px_rgba(20,12,22,0.28)] sm:rounded-[2.35rem] sm:p-2.5">
-            <div className="bg-primary-light/20 relative min-h-[390px] overflow-hidden rounded-[1.55rem] sm:min-h-[540px] sm:rounded-[1.9rem]">
+          <div className="border-border/70 bg-background/80 relative z-10 rounded-[2rem] border p-2 shadow-[0_20px_60px_rgba(46,40,42,0.12)] sm:rounded-[2.35rem] sm:p-2.5">
+            <div className="bg-primary-light/20 relative min-h-[390px] overflow-hidden rounded-[1.55rem] sm:rounded-[1.9rem] md:min-h-[420px] lg:min-h-[540px]">
               <Image
                 src="https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1400&q=85"
                 alt="A bright, welcoming home kitchen ready for cooking"
@@ -105,15 +105,15 @@ export default function HomePage() {
                 sizes="(max-width: 1024px) 100vw, 48vw"
                 className="object-cover"
               />
-              <div className="from-primary-deep/75 via-primary/10 absolute inset-0 bg-gradient-to-t to-transparent" />
-              <div className="border-background/70 bg-background/95 text-foreground absolute top-4 left-4 inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold tracking-wide shadow-sm backdrop-blur sm:top-7 sm:left-7">
+              <div className="from-foreground/45 via-foreground/5 absolute inset-0 bg-gradient-to-t to-transparent" />
+              <div className="border-border bg-background/95 text-foreground absolute top-4 left-4 inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold tracking-wide shadow-sm backdrop-blur sm:top-7 sm:left-7">
                 <span
                   className="bg-accent size-1.5 rounded-full"
                   aria-hidden="true"
                 />
                 IN YOUR KITCHEN · PUNE
               </div>
-              <div className="bg-background/95 border-background/60 absolute inset-x-3 bottom-3 rounded-2xl border p-4 shadow-[0_16px_40px_rgba(20,12,22,0.2)] backdrop-blur-md sm:inset-x-7 sm:bottom-7 sm:p-6">
+              <div className="bg-background/95 border-border absolute inset-x-3 bottom-3 rounded-2xl border p-4 shadow-[0_16px_40px_rgba(46,40,42,0.18)] backdrop-blur-md sm:inset-x-7 sm:bottom-7 sm:p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="text-accent text-xs font-extrabold tracking-[0.16em] uppercase">

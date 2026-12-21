@@ -212,7 +212,7 @@
   width: clamp(24rem, 45vw, 44rem);
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--primary-light) 38%, transparent) 0,
+    color-mix(in srgb, var(--sage-soft) 58%, transparent) 0,
     transparent 68%
   );
 }
@@ -223,7 +223,7 @@
   width: clamp(22rem, 40vw, 38rem);
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--saffron) 22%, transparent) 0,
+    color-mix(in srgb, var(--sun-soft) 56%, transparent) 0,
     transparent 68%
   );
   animation-delay: -17s;
