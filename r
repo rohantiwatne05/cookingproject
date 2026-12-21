@@ -1,5 +1,5 @@
-/react-bits Improve the existing RasoiGo homepage hero with one subtle React Bits effect. Consider SplitText for the current headline, “Good food feels closer to home.”, only if it fits the existing design.
+Rewrite the text below so it sounds like clear, natural writing by a person. Keep its meaning, facts, names, and genre. Don’t invent details or evidence, and don’t add slang or deliberate errors. Remove empty repetition and generic phrasing while preserving my voice and any useful specifics.
 
-First inspect the homepage, shared components, and design tokens. RasoiGo styling, layout, routes, and CTA behavior. Keep the heading accessible as a single semantic heading; motion must not delay interaction, cause layout shift, or be required to understand the page. Respect prefers-reduced-motion with a static version.
-
-Use the  suitable React Bits component and only its necessary dependencies. Follow this project’s Next.js 16 and Tailwind conventions; don’t bring in Vite demo setup or install the entire library. Check the result at mobile and desktop widths, then run relevant tests, lint, type-check, and build.
+Edit mode: [free / careful / minimal]
+Text:
+[paste text here]
