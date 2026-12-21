@@ -1,9 +1,12 @@
 import { redirect } from "next/navigation";
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
 export async function requireCookApplicantSession() {
   const supabase = await createClient();
   const { data: userResult, error: userError } = await supabase.auth.getUser();
+
+  if (isAuthSessionMissingError(userError)) redirect("/cook/login");
 
   if (userError) {
     if (

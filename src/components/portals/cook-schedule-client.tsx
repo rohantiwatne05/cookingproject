@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Clock3, MapPin, ShoppingBasket } from "lucide-react";
 import type { CookScheduleBooking } from "@/lib/database/cook-bookings";
 import { getNextCookVisit, type CookVisitWindow } from "@/lib/cook-schedule";
+import { formatTimeInIndia } from "@/lib/format-time";
 import type { BookingMenuItemSnapshot } from "@/lib/validation/customer-booking";
 
 type CookScheduleEntry = CookScheduleBooking & {
@@ -19,16 +20,6 @@ function formatDate(timestamp: number) {
     day: "numeric",
     timeZone: "Asia/Kolkata",
   }).format(timestamp);
-}
-
-function formatTime(time: string) {
-  const [hours, minutes] = time.split(":").map(Number);
-  const date = new Date(Date.UTC(2020, 0, 1, hours, minutes));
-  return `${new Intl.DateTimeFormat("en-IN", {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-  }).format(date)} IST`;
 }
 
 function formatWeekdays(weekdays: number[] | null) {
@@ -159,8 +150,8 @@ export function CookScheduleClient({
                   </p>
                   <p className="text-muted-foreground mt-2 inline-flex items-center gap-2 text-sm">
                     <Clock3 size={16} aria-hidden="true" />
-                    {formatTime(booking.start_time)}–
-                    {formatTime(booking.end_time)}
+                    {formatTimeInIndia(booking.start_time)}–
+                    {formatTimeInIndia(booking.end_time)}
                     {booking.schedule_type === "recurring"
                       ? booking.recurrence_frequency === "monthly"
                         ? " · Monthly"
@@ -274,7 +265,9 @@ export function CookScheduleClient({
                   )}
                   {booking.schedule_type === "recurring" && (
                     <p className="text-muted-foreground mt-1 text-xs">
-                      Updates to the next weekly visit after this one ends.
+                      {booking.recurrence_frequency === "monthly"
+                        ? "Updates to the next monthly visit after this one ends."
+                        : "Updates to the next weekly visit after this one ends."}
                     </p>
                   )}
                 </div>

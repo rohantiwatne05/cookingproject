@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   adminBookingsHref,
+  hasInvalidAdminBookingDateRange,
   parseAdminBookingFilters,
 } from "@/lib/admin-booking-filters";
 
@@ -57,5 +58,20 @@ describe("admin booking filters", () => {
     ).toBe(
       "/admin/subscriptions?q=Pune+411001&status=cancelled&to=2026-12-31&page=2",
     );
+  });
+
+  it("identifies reversed date ranges without rejecting a same-day range", () => {
+    expect(
+      hasInvalidAdminBookingDateRange({
+        from: "2026-12-31",
+        to: "2026-12-01",
+      }),
+    ).toBe(true);
+    expect(
+      hasInvalidAdminBookingDateRange({
+        from: "2026-12-21",
+        to: "2026-12-21",
+      }),
+    ).toBe(false);
   });
 });

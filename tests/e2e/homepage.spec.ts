@@ -89,4 +89,10 @@ test("anonymous visitors are redirected from customer routes to sign-in", async 
     await page.goto(route);
     await expect(page).toHaveURL(/\/login$/);
   }
+
+  await page.goto("/cook/schedule");
+  await expect(page).toHaveURL(/\/cook\/login$/);
+
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin\/login$/);
 });

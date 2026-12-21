@@ -8,6 +8,12 @@ export type AdminBookingFilters = {
   page: number;
 };
 
+export function hasInvalidAdminBookingDateRange(
+  filters: Pick<AdminBookingFilters, "from" | "to">,
+) {
+  return Boolean(filters.from && filters.to && filters.from > filters.to);
+}
+
 type SearchParams = Record<string, string | string[] | undefined>;
 
 function firstValue(value: string | string[] | undefined) {

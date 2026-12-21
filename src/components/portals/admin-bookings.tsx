@@ -8,6 +8,7 @@ import {
 import { bookingMenuItemsSnapshotSchema } from "@/lib/validation/customer-booking";
 import {
   adminBookingsHref,
+  hasInvalidAdminBookingDateRange,
   parseAdminBookingFilters,
 } from "@/lib/admin-booking-filters";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -154,8 +155,7 @@ export async function AdminBookings({
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const filters = parseAdminBookingFilters((await searchParams) ?? {});
-  const invalidDateRange =
-    Boolean(filters.from && filters.to) && filters.from > filters.to;
+  const invalidDateRange = hasInvalidAdminBookingDateRange(filters);
   const bookingsResult = invalidDateRange
     ? { data: [], count: 0, error: null }
     : await listAdminBookingsPage(admin, filters, {
@@ -189,7 +189,9 @@ export async function AdminBookings({
             : "Search bookings by customer, cook, or PIN code, then narrow results by status or booking date."}
         </p>
         <p className="bg-muted rounded-full px-4 py-2 text-sm font-bold">
-          {totalCount} matching {sectionName}
+          {invalidDateRange
+            ? "Fix the date range"
+            : `${totalCount} matching ${sectionName}`}
         </p>
       </div>
 
@@ -276,7 +278,11 @@ export async function AdminBookings({
         </div>
       </form>
 
-      {totalCount === 0 ? (
+      {invalidDateRange ? (
+        <p className="text-muted-foreground border-border bg-background mt-8 rounded-2xl border border-dashed p-6">
+          Correct the date range above to see matching bookings.
+        </p>
+      ) : totalCount === 0 ? (
         <div className="border-border bg-background mt-8 rounded-2xl border border-dashed p-6">
           <p className="font-semibold">
             {isFiltered ? "No bookings match these filters" : "No bookings yet"}
