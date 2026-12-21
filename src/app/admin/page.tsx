@@ -9,6 +9,7 @@ import {
   Users,
 } from "lucide-react";
 import { PortalShell } from "@/components/portals/portal-shell";
+import { bookingScheduleLabel } from "@/components/portals/admin-bookings";
 import { listAdminBookings } from "@/lib/database/admin-bookings";
 import {
   groupActiveCooksByPostalCode,
@@ -26,7 +27,7 @@ export default async function AdminOverview() {
     supportRequestsResult,
     cooksResult,
   ] = await Promise.all([
-    listAdminBookings(admin, 1),
+    listAdminBookings(admin, 5),
     admin
       .from("customer_profiles")
       .select("user_id", { count: "exact", head: true }),
@@ -76,7 +77,7 @@ export default async function AdminOverview() {
     });
   }
 
-  const latestBooking = bookingsResult.data?.[0];
+  const recentBookings = bookingsResult.data ?? [];
   const locationGroups = groupActiveCooksByPostalCode(cooksResult.data ?? []);
   const servicePostalGroups = locationGroups.filter(
     (group) => group.postalCode !== "Unassigned PIN code",
@@ -162,45 +163,66 @@ export default async function AdminOverview() {
         })}
       </section>
 
-      <div className="mt-6 grid gap-4 xl:grid-cols-2">
-        <section className="border-border bg-background rounded-2xl border p-5 sm:p-6">
-          <div className="flex items-center gap-3">
-            <span className="bg-sun-soft/70 grid size-10 place-items-center rounded-full text-[#9b6500]">
-              <CalendarDays size={19} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="font-serif text-2xl">Latest booking</h2>
-              <p className="text-muted-foreground mt-1 text-sm">
-                Most recently created customer booking
-              </p>
+      <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
+        <section className="border-border bg-background min-w-0 rounded-2xl border p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="bg-sun-soft/70 grid size-10 shrink-0 place-items-center rounded-full text-[#9b6500]">
+                <CalendarDays size={19} aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="font-serif text-2xl">
+                  Recent customer bookings
+                </h2>
+                <p className="text-muted-foreground mt-1 text-sm">
+                  The five latest bookings
+                </p>
+              </div>
             </div>
+            <Link
+              href="/admin/bookings"
+              className="text-primary inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+            >
+              View all
+            </Link>
           </div>
-          {latestBooking ? (
-            <>
-              <p className="mt-5 leading-relaxed">
-                {latestBooking.customer?.full_name ?? "A customer"} booked a
-                visit with{" "}
-                <span className="font-bold">{latestBooking.cook_name}</span>.
-              </p>
-              <p className="text-muted-foreground mt-1 text-sm">
-                {latestBooking.status} ·{" "}
-                {new Intl.DateTimeFormat("en-IN", {
-                  dateStyle: "medium",
-                  timeZone: "Asia/Kolkata",
-                }).format(new Date(latestBooking.created_at))}
-              </p>
-            </>
-          ) : (
-            <p className="text-muted-foreground mt-5 leading-relaxed">
+          {recentBookings.length === 0 ? (
+            <p className="border-border text-muted-foreground mt-5 rounded-xl border border-dashed p-4 leading-relaxed">
               New customer bookings and their assigned cooks will appear here.
             </p>
+          ) : (
+            <ol className="mt-4 divide-y">
+              {recentBookings.map((booking) => (
+                <li key={booking.id} className="py-4 first:pt-2 last:pb-0">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="font-semibold break-words">
+                        {booking.customer?.full_name ??
+                          "Customer profile unavailable"}
+                      </h3>
+                      <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                        <span className="inline-flex items-center gap-1.5">
+                          <ChefHat size={15} aria-hidden="true" />
+                          {booking.cook_name || "Cook not assigned"}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {booking.status === "confirmed"
+                            ? "Confirmed"
+                            : "Cancelled"}
+                        </span>
+                      </p>
+                      <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+                        {bookingScheduleLabel(booking)} ·{" "}
+                        {booking.start_time.slice(0, 5)}–
+                        {booking.end_time.slice(0, 5)} IST
+                      </p>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
           )}
-          <Link
-            href="/admin/bookings"
-            className="bg-primary text-primary-foreground mt-5 inline-flex min-h-11 items-center rounded-full px-5 font-bold"
-          >
-            View bookings
-          </Link>
         </section>
 
         <section className="border-border bg-background rounded-2xl border p-5 sm:p-6">
