@@ -62,20 +62,26 @@ function bookingHref(
 export function FoodCatalogueBrowser({
   meals,
   bookingActions = false,
+  initialSelectedDishIds = [],
+  initialSelectedExtraIds = [],
+  onSelectionChange,
 }: {
   meals: CatalogueMeal[];
   bookingActions?: boolean;
+  initialSelectedDishIds?: string[];
+  initialSelectedExtraIds?: string[];
+  onSelectionChange?: (dishIds: string[], extraIds: string[]) => void;
 }) {
   const [activeCategory, setActiveCategory] = useState("all");
   const [dietaryFilter, setDietaryFilter] = useState<DietaryFilter>("all");
   const [subcategoryId, setSubcategoryId] = useState("all");
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "gallery">("grid");
-  const [selectedDishIds, setSelectedDishIds] = useState<Set<string>>(
-    () => new Set(),
+  const [selectedDishIds, setSelectedDishIds] = useState(
+    () => new Set(initialSelectedDishIds),
   );
-  const [selectedExtraIds, setSelectedExtraIds] = useState<Set<string>>(
-    () => new Set(),
+  const [selectedExtraIds, setSelectedExtraIds] = useState(
+    () => new Set(initialSelectedExtraIds),
   );
 
   const activeMeal = meals.find((meal) => meal.id === activeCategory);
@@ -197,9 +203,11 @@ export function FoodCatalogueBrowser({
           aria-label={`${selected ? "Remove" : "Add"} ${dish.name} ${
             selected ? "from" : "to"
           } your menu`}
-          onClick={() =>
-            setSelectedDishIds((current) => toggleSelection(current, dish.id))
-          }
+          onClick={() => {
+            const nextDishIds = toggleSelection(selectedDishIds, dish.id);
+            setSelectedDishIds(nextDishIds);
+            onSelectionChange?.([...nextDishIds], [...selectedExtraIds]);
+          }}
           className={`group bg-card focus-visible:outline-primary flex h-full w-full flex-col overflow-hidden rounded-2xl text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
             selected
               ? "ring-primary ring-offset-background ring-2 ring-offset-2"
@@ -233,7 +241,7 @@ export function FoodCatalogueBrowser({
             <span className="text-muted-foreground mt-1 text-xs">
               {dish.mealName} · {dish.subcategoryName}
             </span>
-            <span className="mt-3 inline-flex items-center gap-2 self-start text-xs font-semibold text-foreground">
+            <span className="text-foreground mt-3 inline-flex items-center gap-2 self-start text-xs font-semibold">
               <span
                 aria-hidden="true"
                 className={`grid size-4 place-items-center rounded-sm border ${
@@ -271,9 +279,11 @@ export function FoodCatalogueBrowser({
           aria-label={`${selected ? "Remove" : "Add"} ${extra.name} ${
             selected ? "from" : "to"
           } your menu`}
-          onClick={() =>
-            setSelectedExtraIds((current) => toggleSelection(current, extra.id))
-          }
+          onClick={() => {
+            const nextExtraIds = toggleSelection(selectedExtraIds, extra.id);
+            setSelectedExtraIds(nextExtraIds);
+            onSelectionChange?.([...selectedDishIds], [...nextExtraIds]);
+          }}
           className={`bg-card focus-visible:outline-primary flex h-full w-full items-center gap-4 rounded-2xl p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
             selected
               ? "ring-primary ring-offset-background ring-2 ring-offset-2"

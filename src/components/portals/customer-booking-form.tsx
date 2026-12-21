@@ -1,15 +1,23 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useMemo, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, CalendarDays, ChefHat, LoaderCircle } from "lucide-react";
+import {
+  BadgeCheck,
+  CalendarDays,
+  ChefHat,
+  LoaderCircle,
+  Plus,
+} from "lucide-react";
 import {
   createCustomerBooking,
   searchAvailableCooks,
   type AvailableCookOption,
 } from "@/app/actions/customer-bookings";
+import { FoodCatalogueBrowser } from "@/components/catalogue/food-catalogue-browser";
 import type { CustomerAddress } from "@/lib/database/customer-addresses";
+import type { CatalogueMeal } from "@/lib/catalogue/model";
 import { formatIndianRupees, getBookingPricing } from "@/lib/pricing";
 import { BookingReviewSummary } from "@/components/portals/booking-review-summary";
 import {
@@ -40,16 +48,24 @@ export function CustomerBookingForm({
   initialScheduleType,
   selectedDishIds,
   selectedExtraIds,
-  selectedMenuItems,
+  selectedMenuItems: initialMenuItems,
+  meals,
 }: {
   addresses: CustomerAddress[];
   initialScheduleType: "one_time" | "recurring";
   selectedDishIds: string[];
   selectedExtraIds: string[];
   selectedMenuItems: BookingMenuItemSnapshot[];
+  meals: CatalogueMeal[];
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [selectedDishIdsState, setSelectedDishIdsState] =
+    useState(selectedDishIds);
+  const [selectedExtraIdsState, setSelectedExtraIdsState] =
+    useState(selectedExtraIds);
+  const [selectedMenuItems, setSelectedMenuItems] = useState(initialMenuItems);
+  const [isAddingItems, setIsAddingItems] = useState(false);
   const [addressId, setAddressId] = useState(addresses[0]?.id ?? "");
   const [scheduleType, setScheduleType] = useState(initialScheduleType);
   const [serviceDate, setServiceDate] = useState("");
@@ -64,6 +80,26 @@ export function CustomerBookingForm({
   const [cookId, setCookId] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [isReviewing, setIsReviewing] = useState(false);
+  const dishesById = useMemo(
+    () =>
+      new Map(
+        meals.flatMap((meal) =>
+          meal.subcategories.flatMap((subcategory) =>
+            subcategory.dishes.map((dish) => [dish.id, dish] as const),
+          ),
+        ),
+      ),
+    [meals],
+  );
+  const extrasById = useMemo(
+    () =>
+      new Map(
+        meals.flatMap((meal) =>
+          meal.extras.map((extra) => [extra.id, extra] as const),
+        ),
+      ),
+    [meals],
+  );
   const requiresNonVegCook = selectedMenuItems.some(
     (item) => item.kind === "dish" && item.dietaryType === "non_vegetarian",
   );
@@ -79,6 +115,31 @@ export function CustomerBookingForm({
     invalidateSearch();
     setPartySize(null);
     setHasCookCandidates(false);
+  }
+
+  function updateMenuSelection(dishIds: string[], extraIds: string[]) {
+    setSelectedDishIdsState(dishIds);
+    setSelectedExtraIdsState(extraIds);
+    setSelectedMenuItems([
+      ...dishIds.flatMap((id) => {
+        const dish = dishesById.get(id);
+        return dish
+          ? [
+              {
+                kind: "dish" as const,
+                id,
+                name: dish.name,
+                dietaryType: dish.dietary_type,
+              },
+            ]
+          : [];
+      }),
+      ...extraIds.flatMap((id) => {
+        const extra = extrasById.get(id);
+        return extra ? [{ kind: "extra" as const, id, name: extra.name }] : [];
+      }),
+    ]);
+    invalidateSearch();
   }
 
   function bookingRequest(
@@ -183,8 +244,8 @@ export function CustomerBookingForm({
           cookId: assignmentMode === "choose" ? cookId || null : null,
         },
         {
-          dishIds: selectedDishIds,
-          extraIds: selectedExtraIds,
+          dishIds: selectedDishIdsState,
+          extraIds: selectedExtraIdsState,
         },
       );
 
@@ -250,14 +311,26 @@ export function CustomerBookingForm({
           disabled={isPending}
           className="space-y-7 disabled:opacity-70"
         >
-          {selectedMenuItems.length > 0 && (
-            <section
-              aria-labelledby="booking-menu-heading"
-              className="border-border bg-background rounded-2xl border p-5"
-            >
+          <section
+            aria-labelledby="booking-menu-heading"
+            className="border-border bg-background rounded-2xl border p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id="booking-menu-heading" className="font-semibold">
                 Your menu choices
               </h2>
+              <button
+                type="button"
+                aria-expanded={isAddingItems}
+                aria-controls="booking-menu-catalogue"
+                onClick={() => setIsAddingItems((current) => !current)}
+                className="text-primary focus-visible:outline-primary inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {isAddingItems ? "Done adding items" : "Add more items"}
+                {!isAddingItems && <Plus size={18} aria-hidden="true" />}
+              </button>
+            </div>
+            {selectedMenuItems.length > 0 ? (
               <ul className="text-muted-foreground mt-3 flex flex-wrap gap-2 text-sm">
                 {selectedMenuItems.map((item) => (
                   <li
@@ -269,8 +342,28 @@ export function CustomerBookingForm({
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
+            ) : (
+              <p className="text-muted-foreground mt-3 text-sm">
+                Add at least one dish or extra to continue.
+              </p>
+            )}
+          </section>
+
+          <section
+            id="booking-menu-catalogue"
+            aria-label="Add dishes or extras"
+            hidden={!isAddingItems}
+            className="border-border bg-background overflow-hidden rounded-2xl border"
+          >
+            {isAddingItems && (
+              <FoodCatalogueBrowser
+                meals={meals}
+                initialSelectedDishIds={selectedDishIdsState}
+                initialSelectedExtraIds={selectedExtraIdsState}
+                onSelectionChange={updateMenuSelection}
+              />
+            )}
+          </section>
 
           <div>
             <label htmlFor="booking-address" className="text-sm font-bold">

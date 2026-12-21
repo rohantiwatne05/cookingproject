@@ -118,6 +118,7 @@ export default async function NewCustomerBookingPage({
         <CustomerBookingForm
           addresses={addressesResult.data ?? []}
           initialScheduleType={parsedParams.data.scheduleType ?? "one_time"}
+          meals={meals}
           selectedDishIds={menuSelection.dishIds}
           selectedExtraIds={menuSelection.extraIds}
           selectedMenuItems={selectedMenuItems.filter(
