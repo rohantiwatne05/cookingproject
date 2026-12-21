@@ -142,7 +142,7 @@ export default async function AdminOverview() {
             <Link
               key={metric.label}
               href={metric.href}
-              className="border-border bg-background hover:border-primary focus-visible:outline-primary/50 rounded-2xl border p-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="rg-card bg-background hover:border-primary focus-visible:outline-primary/50 p-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <div className="flex items-start justify-between gap-3">
                 <p className="text-muted-foreground text-sm font-semibold">
@@ -167,7 +167,7 @@ export default async function AdminOverview() {
         <section className="border-border bg-background min-w-0 rounded-2xl border p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="bg-sun-soft/70 grid size-10 shrink-0 place-items-center rounded-full text-[#9b6500]">
+              <span className="bg-sun-soft/70 text-warning-foreground grid size-10 shrink-0 place-items-center rounded-full">
                 <CalendarDays size={19} aria-hidden="true" />
               </span>
               <div>

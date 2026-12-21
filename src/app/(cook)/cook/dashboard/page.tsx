@@ -25,7 +25,7 @@ export default async function CookDashboardPage() {
 
   return (
     <PortalShell kind="cook" section="dashboard">
-      <div className="text-primary-foreground relative mt-8 overflow-hidden rounded-[2rem] bg-[linear-gradient(135deg,#154d38_0%,#1f6b4f_62%,#2e8060_100%)] p-7 shadow-[0_24px_70px_rgba(31,107,79,0.18)] sm:p-9">
+      <div className="text-primary-foreground relative mt-8 overflow-hidden rounded-[2rem] bg-[linear-gradient(135deg,var(--primary-deep)_0%,var(--primary)_62%,var(--primary-light)_100%)] p-7 shadow-[0_24px_70px_rgba(87,58,82,0.18)] sm:p-9">
         <span
           className="absolute -top-16 -right-16 size-56 rounded-full border border-white/15 bg-white/[0.06]"
           aria-hidden="true"
@@ -45,7 +45,7 @@ export default async function CookDashboardPage() {
           </div>
           <Link
             href="/cook/schedule"
-            className="inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-full bg-[#c8401f] px-7 py-4 font-extrabold text-white shadow-[0_14px_34px_rgba(91,37,18,0.28)] transition-transform hover:-translate-y-0.5 hover:bg-[#d84a28]"
+            className="bg-accent text-accent-foreground hover:bg-accent/90 inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-full px-7 py-4 font-extrabold shadow-[0_14px_34px_rgba(87,58,82,0.28)] transition-transform hover:-translate-y-0.5"
           >
             Open schedule <ArrowRight size={18} aria-hidden="true" />
           </Link>
@@ -55,16 +55,16 @@ export default async function CookDashboardPage() {
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         <Link
           href="/cook/schedule"
-          className="border-border bg-card hover:border-primary rounded-2xl border p-6 shadow-[0_8px_24px_rgba(43,33,24,0.05)] transition-all hover:-translate-y-0.5"
+          className="rg-card hover:border-primary p-6 transition-all hover:-translate-y-0.5"
         >
-          <span className="text-primary grid size-10 place-items-center rounded-full bg-[#dfeadd]">
+          <span className="text-primary bg-sage-soft grid size-10 place-items-center rounded-full">
             <CalendarDays size={19} aria-hidden="true" />
           </span>
           <p className="mt-5 font-serif text-3xl">{upcoming.length}</p>
           <p className="text-muted-foreground mt-1 text-sm">Upcoming visits</p>
         </Link>
-        <div className="border-border bg-card rounded-2xl border p-6 shadow-[0_8px_24px_rgba(43,33,24,0.05)]">
-          <span className="grid size-10 place-items-center rounded-full bg-[#f6e3b8] text-[#9b6500]">
+        <div className="rg-card p-6">
+          <span className="bg-sun-soft text-warning-foreground grid size-10 place-items-center rounded-full">
             <ChefHat size={19} aria-hidden="true" />
           </span>
           <p className="mt-5 font-serif text-3xl">{bookings.length}</p>
@@ -72,8 +72,8 @@ export default async function CookDashboardPage() {
             Confirmed bookings
           </p>
         </div>
-        <div className="border-border bg-card rounded-2xl border p-6 shadow-[0_8px_24px_rgba(43,33,24,0.05)]">
-          <span className="grid size-10 place-items-center rounded-full bg-[#f7d8c5] text-[#c8401f]">
+        <div className="rg-card p-6">
+          <span className="bg-clay-soft text-accent grid size-10 place-items-center rounded-full">
             <Clock3 size={19} aria-hidden="true" />
           </span>
           <p className="mt-5 font-serif text-xl">

@@ -62,6 +62,14 @@ test("customers can add more menu items from booking without losing selections o
   await expect(page).toHaveURL(/\/customer\/dashboard$/);
 
   await page.goto("/customer/menu");
+  await expect(
+    page.getByRole("heading", { name: "Menu", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("navigation", { name: "customer portal navigation" })
+      .getByRole("link", { name: "Menu" }),
+  ).toHaveAttribute("aria-current", "page");
   await page
     .getByRole("button", { name: "Add Egg Bhurji to your menu" })
     .click();

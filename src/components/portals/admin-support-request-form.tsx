@@ -29,7 +29,7 @@ export function AdminSupportRequestForm({
             id={`status-${request.id}`}
             name="status"
             defaultValue={request.status}
-            className="border-border bg-background mt-2 min-h-11 w-full rounded-xl border px-3"
+            className="rg-field mt-2"
           >
             <option value="open">Open</option>
             <option value="in_review">In review</option>
@@ -46,7 +46,7 @@ export function AdminSupportRequestForm({
             rows={3}
             maxLength={1000}
             defaultValue={request.admin_note ?? ""}
-            className="border-border bg-background mt-2 w-full resize-y rounded-xl border px-3 py-2.5"
+            className="rg-field mt-2 resize-y"
           />
         </div>
       </div>
@@ -63,7 +63,7 @@ export function AdminSupportRequestForm({
       <button
         type="submit"
         disabled={pending}
-        className="bg-primary text-primary-foreground mt-4 inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-60"
+        className="rg-action rg-action--primary mt-4 text-sm disabled:opacity-60"
       >
         {pending ? (
           <LoaderCircle className="animate-spin" size={16} aria-hidden="true" />

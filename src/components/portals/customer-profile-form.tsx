@@ -9,8 +9,7 @@ import {
 
 const initialState: CustomerProfileState = {};
 
-const fieldClassName =
-  "border-border bg-background focus:border-primary focus-visible:outline-primary/30 mt-2 w-full rounded-xl border px-4 py-3 text-base outline-none transition-colors focus-visible:outline-2";
+const fieldClassName = "rg-field mt-2";
 
 export function CustomerProfileForm({
   initialFullName,
@@ -31,7 +30,7 @@ export function CustomerProfileForm({
       <form
         action={action}
         aria-busy={pending}
-        className="border-border bg-background space-y-5 rounded-2xl border p-5 sm:p-6"
+        className="rg-card space-y-5 p-5 sm:p-6"
       >
         <div>
           <h2 className="font-serif text-2xl">Account details</h2>
@@ -102,7 +101,7 @@ export function CustomerProfileForm({
         <button
           type="submit"
           disabled={pending}
-          className="bg-primary text-on-primary hover:bg-foreground focus-visible:outline-primary/50 inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-70"
+          className="rg-action rg-action--primary"
         >
           {pending ? (
             <>
