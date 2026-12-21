@@ -1,9 +1,29 @@
-Rewrite the text below so it sounds like clear, natural writing by a person. Keep its meaning, facts, names, and genre. Don’t invent details or evidence, and don’t add slang or deliberate errors. Remove empty repetition and generic phrasing while preserving my voice and any useful specifics.
+1. implement the RBAC
 
-Edit mode: [free / careful / minimal]
-Text:
-[paste text here]
+2. Preferred cook + backup for recurring bookings.
+
+For example, if Priya is the customer's preferred cook and is unavailable on Wednesday, RasoiGo offers a trained backup cook who follows the household's saved preferences and dish SOPs.
+Never silently substitute another cook. Notify the customer and obtain approval.
 
 
+3. You need a cook allocation system that considers:
+    - Customer's selected cook.
+    - Cook's availability and working hours.
+    - Distance from the household.
+    - Cuisine and dish skills.
+    - Existing bookings and travel time.
+    - Customer ratings and service history.
+  Do not override a customer's explicit cook choice just to improve utilisation.
 
-implement the RBAC
+4. Make cook selection a competitive advantage
+    I would introduce these features gradually:
+    - My Preferred Cook: Save a favourite cook.
+    - My Regular Cook: Request the same cook for recurring visits.
+    - Cook Profile: Skills, languages, experience and verified credentials.
+    - Cook Performance: Ratings based on completed visits.
+    - Backup Cook: Customer-approved replacement.
+    - Household Cooking Profile: Saved preferences available to authorised replacement cooks.
+    One important privacy point: expose only appropriate cook profile information and protect household details from unauthorised access.
+
+
+5.
