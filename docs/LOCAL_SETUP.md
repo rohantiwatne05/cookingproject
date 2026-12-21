@@ -13,6 +13,13 @@ chmod +x scripts/start-app.sh
 ./scripts/start-app.sh
 ```
 
+Each startup also idempotently ensures the local test accounts (admin, two
+cooks, and two customers) and nine demo cook profiles for PIN 411001. The demo
+profiles make booking readiness tests possible; three can prepare non-veg
+dishes. Their fixed local OTP is `123456`. This seed runs only against the
+local Supabase endpoint, does not reset the database, and leaves unrelated
+records intact.
+
 On macOS it uses Homebrew and Docker Desktop. On supported Linux distributions it
 uses `apt`, `dnf`, or `yum` and Docker Engine. Installation may request `sudo`
 access. WSL requires Docker Desktop with WSL integration enabled.
