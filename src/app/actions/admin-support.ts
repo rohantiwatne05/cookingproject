@@ -10,7 +10,10 @@ const requestSchema = z.object({
   adminNote: z.string().trim().max(1000).nullable(),
 });
 
-export type AdminSupportState = { message?: string };
+export type AdminSupportState = {
+  status?: "error" | "success";
+  message?: string;
+};
 
 export async function updateCookSupportRequest(
   _previousState: AdminSupportState,
@@ -21,7 +24,9 @@ export async function updateCookSupportRequest(
     status: formData.get("status"),
     adminNote: formData.get("adminNote") || null,
   });
-  if (!parsed.success) return { message: "Check the support update." };
+  if (!parsed.success) {
+    return { status: "error", message: "Check the support update." };
+  }
 
   const { admin } = await requireAdminSession();
   const { error } = await admin
@@ -32,10 +37,13 @@ export async function updateCookSupportRequest(
     })
     .eq("id", parsed.data.requestId);
   if (error) {
-    return { message: "We couldn't update this request. Please retry." };
+    return {
+      status: "error",
+      message: "We couldn't update this request. Please retry.",
+    };
   }
 
-  revalidatePath("/admin/reports");
+  revalidatePath("/admin/support-requests");
   revalidatePath("/cook/booking-requests");
-  return { message: "Support request updated." };
+  return { status: "success", message: "Support request updated." };
 }

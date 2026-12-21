@@ -30,8 +30,11 @@ export function formatIndianRupees(amount: number) {
   }).format(amount);
 }
 
-export function getBookingPricing(scheduleType: "one_time" | "recurring") {
-  return scheduleType === "one_time"
-    ? servicePricing.oneTime
+export function getBookingPricing(
+  frequency: "one_time" | "weekly" | "monthly",
+) {
+  if (frequency === "one_time") return servicePricing.oneTime;
+  return frequency === "monthly"
+    ? servicePricing.monthly
     : servicePricing.weekly;
 }

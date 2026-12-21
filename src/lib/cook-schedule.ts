@@ -1,4 +1,5 @@
 import type { CookBookingRecord } from "@/lib/database/cook-bookings";
+import { getMonthlyVisitDate, getMonthOffset } from "@/lib/booking-recurrence";
 
 export type CookVisitWindow = {
   startAt: number;
@@ -52,6 +53,7 @@ export function getNextCookVisit(
   booking: Pick<
     CookBookingRecord,
     | "schedule_type"
+    | "recurrence_frequency"
     | "service_date"
     | "subscription_start_date"
     | "weekdays"
@@ -71,17 +73,45 @@ export function getNextCookVisit(
     return visit.endAt > now.getTime() ? visit : null;
   }
 
-  if (booking.schedule_type !== "recurring" || !booking.weekdays?.length) {
+  if (booking.schedule_type !== "recurring") {
     return null;
   }
 
   const today = getIndiaDate(now);
   const todayUtc = Date.UTC(today.year, today.month - 1, today.day);
+  const todayKey = toDateKey(new Date(todayUtc));
   const seriesStart =
     booking.subscription_start_date === null
       ? todayUtc
       : getDateNumber(booking.subscription_start_date);
   const searchStart = Math.max(todayUtc, seriesStart);
+
+  if (
+    booking.recurrence_frequency === "monthly" ||
+    (booking.recurrence_frequency === null && booking.weekdays === null)
+  ) {
+    const startDate = booking.subscription_start_date ?? todayKey;
+    const firstMonth = Math.max(0, getMonthOffset(startDate, todayKey) ?? 0);
+
+    for (
+      let monthOffset = firstMonth;
+      monthOffset <= firstMonth + 1;
+      monthOffset += 1
+    ) {
+      const date = getMonthlyVisitDate(startDate, monthOffset);
+      if (!date || date < todayKey) continue;
+
+      const visit = {
+        startAt: toIndiaTimestamp(date, booking.start_time),
+        endAt: toIndiaTimestamp(date, booking.end_time),
+      };
+      if (visit.endAt > now.getTime()) return visit;
+    }
+
+    return null;
+  }
+
+  if (!booking.weekdays?.length) return null;
 
   for (let offset = 0; offset <= 7; offset += 1) {
     const candidate = new Date(searchStart + offset * 86_400_000);

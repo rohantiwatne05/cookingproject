@@ -12,6 +12,7 @@ function booking(values: Partial<CustomerBooking>): CustomerBooking {
     cuisine: null,
     party_size: 2,
     schedule_type: "one_time",
+    recurrence_frequency: null,
     service_date: "2030-01-05",
     subscription_start_date: null,
     weekdays: null,
@@ -43,6 +44,7 @@ describe("calculateCookEarnings", () => {
       [
         booking({
           schedule_type: "recurring",
+          recurrence_frequency: "weekly",
           service_date: null,
           subscription_start_date: "2030-01-01",
           weekdays: [2, 3],
@@ -55,5 +57,30 @@ describe("calculateCookEarnings", () => {
     expect(result.completedVisits).toBe(2);
     expect(result.earnedAmount).toBe(1092);
     expect(result.pendingAmount).toBe(546);
+  });
+
+  it("counts one monthly visit per anchored month and uses monthly pricing", () => {
+    const result = calculateCookEarnings(
+      [
+        booking({
+          schedule_type: "recurring",
+          recurrence_frequency: "monthly",
+          service_date: null,
+          subscription_start_date: "2030-01-31",
+          weekdays: null,
+        }),
+      ],
+      65,
+      new Date("2030-03-31T05:00:00.000Z"),
+    );
+
+    expect(result.completedVisits).toBe(3);
+    expect(result.entries.map(({ completedAt }) => completedAt)).toEqual([
+      "2030-03-31",
+      "2030-02-28",
+      "2030-01-31",
+    ]);
+    expect(result.earnedAmount).toBe(9_357);
+    expect(result.pendingAmount).toBe(3_119);
   });
 });

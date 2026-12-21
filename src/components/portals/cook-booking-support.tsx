@@ -16,7 +16,9 @@ export async function CookBookingSupport() {
   const [bookingsResult, requestsResult] = await Promise.all([
     supabase
       .from("customer_bookings")
-      .select("id, service_date, start_time, schedule_type")
+      .select(
+        "id, service_date, start_time, schedule_type, recurrence_frequency",
+      )
       .eq("cook_id", userId)
       .eq("status", "confirmed")
       .order("created_at", { ascending: false }),

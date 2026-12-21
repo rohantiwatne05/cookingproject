@@ -4,13 +4,12 @@ import Link from "next/link";
 import { Check, LockKeyhole } from "lucide-react";
 import { PhoneOtpFlow } from "@/components/auth/phone-otp-flow";
 
-const fieldClassName =
-  "border-border bg-background focus:border-primary focus-visible:outline-primary/30 mt-2 min-h-12 w-full rounded-xl border px-4 py-3 text-base outline-none focus-visible:outline-2";
+const fieldClassName = "rg-field mt-2";
 
 export function CustomerRegistrationForm() {
   return (
     <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
-      <section>
+      <section className="rg-surface p-6 sm:p-10">
         <p className="text-accent text-xs font-bold tracking-[0.18em] uppercase">
           Your home, made easier
         </p>
@@ -64,31 +63,37 @@ export function CustomerRegistrationForm() {
         </p>
       </section>
 
-      <aside className="bg-primary text-on-primary rounded-[2rem] p-7 sm:p-10 lg:p-12">
-        <span className="bg-background/15 grid size-12 place-items-center rounded-2xl">
-          <LockKeyhole size={22} aria-hidden="true" />
-        </span>
-        <h2 className="mt-7 max-w-md font-serif text-3xl leading-tight sm:text-4xl">
-          A simple first step toward home-cooked meals.
-        </h2>
-        <ul className="text-on-primary-soft mt-7 space-y-4 text-sm leading-relaxed">
-          <li className="flex items-start gap-3">
-            <Check size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
-            Sign in securely with a code sent to your WhatsApp.
-          </li>
-          <li className="flex items-start gap-3">
-            <Check size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
-            Your groceries stay yours.
-          </li>
-          <li className="flex items-start gap-3">
-            <Check size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
-            RasoiGo is starting in Pune.
-          </li>
-        </ul>
-        <p className="text-on-primary-subtle border-background/20 mt-8 border-t pt-5 text-sm leading-relaxed">
-          Payments aren&apos;t active yet. You can explore the menu after
-          creating an account.
-        </p>
+      <aside className="bg-primary text-on-primary relative isolate overflow-hidden rounded-[2rem] bg-[linear-gradient(135deg,var(--primary-deep)_0%,var(--primary)_100%)] p-7 shadow-[0_24px_70px_rgba(87,58,82,0.18)] sm:p-10 lg:p-12">
+        <span
+          className="pointer-events-none absolute -top-20 -right-20 size-56 rounded-full border border-white/10"
+          aria-hidden="true"
+        />
+        <div className="relative z-10">
+          <span className="bg-background/15 grid size-12 place-items-center rounded-2xl">
+            <LockKeyhole size={22} aria-hidden="true" />
+          </span>
+          <h2 className="mt-7 max-w-md font-serif text-3xl leading-tight sm:text-4xl">
+            A simple first step toward home-cooked meals.
+          </h2>
+          <ul className="text-on-primary-soft mt-7 space-y-4 text-sm leading-relaxed">
+            <li className="flex items-start gap-3">
+              <Check size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
+              Sign in securely with a code sent to your WhatsApp.
+            </li>
+            <li className="flex items-start gap-3">
+              <Check size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
+              Your groceries stay yours.
+            </li>
+            <li className="flex items-start gap-3">
+              <Check size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
+              RasoiGo is starting in Pune.
+            </li>
+          </ul>
+          <p className="text-on-primary-subtle border-background/20 mt-8 border-t pt-5 text-sm leading-relaxed">
+            Payments aren&apos;t active yet. You can explore the menu after
+            creating an account.
+          </p>
+        </div>
       </aside>
     </div>
   );

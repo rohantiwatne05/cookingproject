@@ -7,8 +7,7 @@ import {
 } from "@/components/auth/phone-otp-flow";
 import { cookCuisines, cookWeekdays } from "@/lib/validation/cook-application";
 
-const inputClassName =
-  "border-border bg-background focus:border-primary focus-visible:outline-primary/30 mt-2 min-h-12 w-full rounded-xl border px-4 py-3 text-base outline-none focus-visible:outline-2";
+const inputClassName = "rg-field mt-2";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? (
@@ -48,7 +47,7 @@ export function CookRegistrationForm() {
         role="cook"
         flow="register"
         includePhoneField={false}
-        formClassName="border-border bg-card space-y-7 rounded-3xl border p-5 sm:p-8"
+        formClassName="rg-surface space-y-7 p-5 sm:p-8"
       >
         {(state) => {
           const errors = state.fieldErrors ?? {};

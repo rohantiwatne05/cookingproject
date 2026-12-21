@@ -24,7 +24,7 @@ export function CookAvailabilitySettings({
   return (
     <form
       action={action}
-      className="border-border bg-card mt-8 max-w-3xl space-y-6 rounded-2xl border p-5 sm:p-7"
+      className="rg-card mt-8 max-w-3xl space-y-6 p-5 sm:p-7"
     >
       <div className="flex items-start gap-4">
         <span className="bg-sage-soft text-primary grid size-11 shrink-0 place-items-center rounded-full">
@@ -61,7 +61,7 @@ export function CookAvailabilitySettings({
           required
           defaultValue={profile.service_postal_codes.join(", ")}
           inputMode="numeric"
-          className="border-border bg-background focus:border-primary mt-2 min-h-12 w-full rounded-xl border px-4 py-3 outline-none"
+          className="rg-field mt-2"
         />
         <p className="text-muted-foreground mt-1 text-sm">
           Separate up to 20 six-digit PIN codes with commas.
@@ -100,7 +100,7 @@ export function CookAvailabilitySettings({
             type="time"
             required
             defaultValue={profile.available_from.slice(0, 5)}
-            className="border-border bg-background focus:border-primary mt-2 min-h-12 w-full rounded-xl border px-4 py-3 outline-none"
+            className="rg-field mt-2"
           />
         </div>
         <div>
@@ -113,7 +113,7 @@ export function CookAvailabilitySettings({
             type="time"
             required
             defaultValue={profile.available_to.slice(0, 5)}
-            className="border-border bg-background focus:border-primary mt-2 min-h-12 w-full rounded-xl border px-4 py-3 outline-none"
+            className="rg-field mt-2"
           />
         </div>
       </div>
@@ -124,7 +124,7 @@ export function CookAvailabilitySettings({
       <button
         type="submit"
         disabled={pending}
-        className="bg-primary text-primary-foreground inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-3 font-bold disabled:opacity-60"
+        className="rg-action rg-action--primary disabled:opacity-60"
       >
         {pending ? (
           <LoaderCircle className="animate-spin" size={17} aria-hidden="true" />

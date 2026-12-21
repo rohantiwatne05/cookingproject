@@ -9,6 +9,7 @@ export type CookBookingRecord = Pick<
   | "id"
   | "address_id"
   | "schedule_type"
+  | "recurrence_frequency"
   | "service_date"
   | "subscription_start_date"
   | "weekdays"
@@ -31,7 +32,7 @@ export async function listCookSchedule(
   const bookingsResult = await supabase
     .from("customer_bookings")
     .select(
-      "id, address_id, schedule_type, service_date, subscription_start_date, weekdays, start_time, end_time, party_size, selected_items, status, created_at",
+      "id, address_id, schedule_type, recurrence_frequency, service_date, subscription_start_date, weekdays, start_time, end_time, party_size, selected_items, status, created_at",
     )
     .eq("cook_id", userId)
     .eq("status", "confirmed")

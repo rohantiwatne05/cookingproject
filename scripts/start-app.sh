@@ -250,12 +250,30 @@ for (const [key, value] of Object.entries(values)) {
     ? contents.replace(pattern, line)
     : `${contents.trimEnd()}\n${line}\n`;
 }
+const adminPhonesMatch = contents.match(/^ADMIN_PHONES=(.*)$/m);
+const configuredAdminPhones = (adminPhonesMatch?.[1] ?? "")
+  .trim()
+  .replace(/^["']|["']$/g, "")
+  .split(",")
+  .map((phone) => phone.trim())
+  .filter(Boolean);
+if (!configuredAdminPhones.includes("+919028719200")) {
+  configuredAdminPhones.push("+919028719200");
+}
+const adminPhonesLine = `ADMIN_PHONES=${configuredAdminPhones.join(",")}`;
+const adminPhonesPattern = /^ADMIN_PHONES=.*$/m;
+contents = adminPhonesPattern.test(contents)
+  ? contents.replace(adminPhonesPattern, adminPhonesLine)
+  : `${contents.trimEnd()}\n${adminPhonesLine}\n`;
 fs.writeFileSync(envPath, contents.trimEnd() + "\n");
 NODE
   rm -f "$status_file"
 
   log "Applying pending database migrations."
   pnpm db:migrate >/dev/null
+
+  log "Ensuring local test accounts and booking data."
+  pnpm exec node scripts/seed-local-test-data.mjs
 }
 
 detect_os

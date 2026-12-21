@@ -19,7 +19,7 @@ export async function CookEarnings() {
     supabase
       .from("customer_bookings")
       .select(
-        "id, customer_id, address_id, cook_id, cook_name, cuisine, party_size, schedule_type, service_date, subscription_start_date, weekdays, start_time, end_time, assignment_mode, selected_items, status, created_at",
+        "id, customer_id, address_id, cook_id, cook_name, cuisine, party_size, schedule_type, recurrence_frequency, service_date, subscription_start_date, weekdays, start_time, end_time, assignment_mode, selected_items, status, created_at",
       )
       .eq("cook_id", userId)
       .eq("status", "confirmed"),
@@ -109,9 +109,11 @@ export async function CookEarnings() {
               >
                 <div>
                   <p className="font-semibold">
-                    {entry.scheduleType === "recurring"
-                      ? "Weekly visit"
-                      : "One-time visit"}
+                    {entry.frequency === "monthly"
+                      ? "Monthly visit"
+                      : entry.frequency === "weekly"
+                        ? "Weekly visit"
+                        : "One-time visit"}
                   </p>
                   <p className="text-muted-foreground mt-1 text-sm">
                     Completed{" "}

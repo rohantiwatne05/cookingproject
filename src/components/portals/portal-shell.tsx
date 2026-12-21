@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import {
   Banknote,
   CalendarDays,
+  ChefHat,
   CircleUserRound,
   Clock3,
   LayoutDashboard,
@@ -41,24 +42,30 @@ const portalLinks: Record<PortalKind, PortalLink[]> = {
     },
   ],
   admin: [
-    "Overview",
-    "Customers",
-    "Cooks",
-    "Cook verification",
-    "Bookings",
-    "Subscriptions",
-    "Payments",
-    "Service areas",
-    "Reports",
-  ].map((label) => ({
-    label,
-    href: `/admin/${label.toLowerCase().replaceAll(" ", "-")}`,
-  })),
+    { label: "Overview", href: "/admin", icon: LayoutDashboard },
+    { label: "Customers", href: "/admin/customers", icon: UserRound },
+    { label: "Cooks", href: "/admin/cooks", icon: ChefHat },
+    {
+      label: "Cook verification",
+      href: "/admin/cook-verification",
+      icon: CircleUserRound,
+    },
+    { label: "Bookings", href: "/admin/bookings", icon: CalendarDays },
+    { label: "Subscriptions", href: "/admin/subscriptions", icon: Clock3 },
+    { label: "Payments", href: "/admin/payments", icon: Banknote },
+    { label: "Service areas", href: "/admin/service-areas", icon: MapPin },
+    {
+      label: "Support requests",
+      href: "/admin/support-requests",
+      icon: MessageSquareMore,
+    },
+  ],
 };
 
 const customerDescriptions: Record<string, string> = {
   dashboard:
     "A quick view of your next visit, saved address, and the actions that matter most.",
+  menu: "Choose dishes by meal and dietary preference, then add them to a one-time or recurring cooking request.",
   profile:
     "Keep the account details cooks and booking support need up to date.",
   addresses:
@@ -71,6 +78,19 @@ const descriptions: Record<PortalKind, string> = {
   customer: "Your home cooking, all in one place.",
   cook: "Your cook application, schedule, and upcoming home visits.",
   admin: "Review cook applications and manage platform operations.",
+};
+
+const adminDescriptions: Record<string, string> = {
+  overview:
+    "A quick view of bookings, cook readiness, and work needing attention.",
+  customers: "Browse customer accounts and their booking activity.",
+  cooks: "Review approved cooks and the PIN codes they serve.",
+  "cook-verification": "Review new cook applications before approving access.",
+  bookings: "Find customer visits and review their current assignments.",
+  subscriptions: "Review weekly and monthly recurring booking series.",
+  payments: "Manage cook payout settings and offline settlement records.",
+  "service-areas": "Check PIN-code coverage and booking readiness.",
+  "support-requests": "Review cook support requests and share an update.",
 };
 
 export function PortalShell({
@@ -89,19 +109,42 @@ export function PortalShell({
     kind === "cook" && section === "application-status"
       ? []
       : portalLinks[kind];
+  const description =
+    kind === "admin"
+      ? (adminDescriptions[section] ?? descriptions.admin)
+      : kind === "customer"
+        ? (customerDescriptions[section] ?? descriptions.customer)
+        : section === "schedule"
+          ? "Your confirmed visits, customer menus, service addresses, and live visit timers."
+          : "Prepare for your next visit and keep your confirmed cooking schedule in one place.";
 
   return (
     <main className="bg-background portal-wash min-h-screen">
-      <header className="border-border/80 bg-card sticky top-0 z-40 border-b backdrop-blur">
+      <header className="border-border/70 bg-card/90 sticky top-0 z-40 border-b shadow-[0_8px_28px_rgba(46,40,42,0.04)] backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
           <Link
-            href={kind === "customer" ? "/customer/dashboard" : "/"}
-            className="text-xl font-extrabold tracking-tight"
+            href={
+              kind === "customer"
+                ? "/customer/dashboard"
+                : kind === "admin"
+                  ? "/admin"
+                  : "/"
+            }
+            className="flex items-center gap-2.5 text-xl font-extrabold tracking-[-0.06em]"
           >
-            rasoi<span className="text-accent">go</span>
+            <span className="bg-primary text-on-primary grid size-9 place-items-center rounded-full text-sm tracking-normal shadow-sm">
+              R
+            </span>
+            <span>
+              rasoi<span className="text-accent">go</span>
+            </span>
           </Link>
           <div className="flex items-center gap-2">
-            <span className="bg-sun-soft/70 text-foreground rounded-full px-3 py-1.5 text-xs font-bold tracking-wide uppercase">
+            <span className="border-saffron/20 bg-sun-soft/60 text-foreground inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[11px] font-extrabold tracking-[0.12em] uppercase">
+              <span
+                className="bg-saffron size-1.5 rounded-full"
+                aria-hidden="true"
+              />
               {kind === "customer"
                 ? "Your kitchen"
                 : kind === "cook"
@@ -121,9 +164,9 @@ export function PortalShell({
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-5 px-4 py-5 sm:px-6 sm:py-8 lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-8 lg:px-8 lg:py-10">
-        <aside className="lg:border-border lg:bg-card min-w-0 lg:sticky lg:top-24 lg:h-fit lg:rounded-3xl lg:border lg:p-4">
-          <div className="mb-4 hidden items-center gap-3 px-2 pb-4 lg:flex">
+      <div className="mx-auto grid max-w-7xl gap-5 px-4 py-5 sm:px-6 sm:py-8 lg:grid-cols-[244px_minmax(0,1fr)] lg:gap-8 lg:px-8 lg:py-10">
+        <aside className="lg:border-border/80 lg:bg-card/80 min-w-0 lg:sticky lg:top-24 lg:h-fit lg:rounded-[1.75rem] lg:border lg:p-4 lg:shadow-[0_16px_50px_rgba(46,40,42,0.055)]">
+          <div className="lg:border-border/70 mb-4 hidden items-center gap-3 px-2 pb-4 lg:flex lg:border-b">
             <span className="bg-primary text-primary-foreground grid size-10 place-items-center rounded-full">
               <CircleUserRound aria-hidden="true" />
             </span>
@@ -144,20 +187,29 @@ export function PortalShell({
           {links.length > 0 && (
             <nav
               aria-label={`${kind} portal navigation`}
-              className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0"
+              className={
+                kind === "admin"
+                  ? "grid grid-cols-2 gap-2 lg:grid-cols-1"
+                  : "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0"
+              }
             >
               {links.map((link) => {
                 const Icon = link.icon ?? LayoutDashboard;
-                const isCurrent = link.href.endsWith(section);
+                const isCurrent =
+                  kind === "admin" && section === "overview"
+                    ? link.href === "/admin"
+                    : link.href.endsWith(`/${section}`);
                 return (
                   <Link
                     key={link.href}
                     href={link.href}
                     aria-current={isCurrent ? "page" : undefined}
-                    className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 py-2.5 text-sm font-semibold transition-colors lg:rounded-xl ${
+                    className={`flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                      kind === "admin" ? "w-full min-w-0" : "shrink-0"
+                    } lg:rounded-xl ${
                       isCurrent
-                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                        : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground lg:border-transparent"
+                        ? "border-primary bg-primary text-primary-foreground ring-primary/10 shadow-sm ring-1"
+                        : "border-border bg-card text-muted-foreground hover:border-primary/20 hover:bg-muted/70 hover:text-foreground lg:border-transparent"
                     }`}
                   >
                     <Icon size={16} aria-hidden="true" /> {link.label}
@@ -182,43 +234,37 @@ export function PortalShell({
         </aside>
 
         <section
-          className="border-border/80 bg-card min-w-0 rounded-[2rem] border p-5 shadow-[0_18px_60px_rgba(24,58,60,0.065)] sm:p-8 lg:min-h-[560px] lg:p-10"
+          className="rg-surface min-w-0 p-5 sm:p-8 lg:min-h-[560px] lg:p-10"
           aria-labelledby="portal-title"
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <span
-              className="bg-saffron size-2 rounded-full"
+              className="bg-saffron size-2 rounded-full shadow-[0_0_0_4px_color-mix(in_srgb,var(--saffron)_16%,transparent)]"
               aria-hidden="true"
             />
-            <p className="text-accent text-xs font-bold tracking-[0.18em] uppercase">
+            <p className="text-accent text-[11px] font-extrabold tracking-[0.2em] uppercase">
               {kind} workspace
             </p>
           </div>
           <h1
             id="portal-title"
-            className="mt-3 font-serif text-4xl tracking-[-0.025em]"
+            className="mt-3 font-serif text-4xl tracking-[-0.045em] sm:text-5xl"
           >
             {title}
           </h1>
           <p className="text-muted-foreground mt-3 max-w-2xl leading-relaxed">
-            {kind === "customer"
-              ? (customerDescriptions[section] ?? descriptions[kind])
-              : kind === "cook"
-                ? section === "schedule"
-                  ? "Your confirmed visits, customer menus, service addresses, and live visit timers."
-                  : "Prepare for your next visit and keep your confirmed cooking schedule in one place."
-                : "Only explicitly allowlisted administrators can access this workspace."}
+            {description}
           </p>
           {children ?? (
             <div className="border-border bg-background mt-8 rounded-2xl border border-dashed p-6">
               <p className="font-semibold">
                 {kind === "admin"
-                  ? `This ${title.toLowerCase()} workspace is protected.`
+                  ? `${title} is not available yet.`
                   : `Manage ${title.toLowerCase()} from this workspace.`}
               </p>
               <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
                 {kind === "admin"
-                  ? "Use Cook verification to review new cook applications."
+                  ? "Choose another section from the admin navigation."
                   : "Use the portal navigation to view your available information."}
               </p>
             </div>

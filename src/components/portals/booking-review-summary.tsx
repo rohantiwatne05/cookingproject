@@ -9,18 +9,11 @@ import {
 } from "lucide-react";
 import type { CustomerAddress } from "@/lib/database/customer-addresses";
 import { formatIndianRupees, type ServicePricingPlan } from "@/lib/pricing";
-import type { BookingMenuItemSnapshot } from "@/lib/validation/customer-booking";
-
-const weekdayNames = [
-  "",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-];
+import {
+  weeklyScheduleOptions,
+  type BookingFrequency,
+  type BookingMenuItemSnapshot,
+} from "@/lib/validation/customer-booking";
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -34,10 +27,10 @@ function formatDate(date: string) {
 
 export function BookingReviewSummary({
   address,
-  scheduleType,
+  frequency,
   serviceDate,
   subscriptionStartDate,
-  selectedWeekdays,
+  weeklySchedule,
   firstRecurringVisitDate,
   startTime,
   endTime,
@@ -51,10 +44,10 @@ export function BookingReviewSummary({
   onEdit,
 }: {
   address: CustomerAddress;
-  scheduleType: "one_time" | "recurring";
+  frequency: BookingFrequency;
   serviceDate: string;
   subscriptionStartDate: string;
-  selectedWeekdays: number[];
+  weeklySchedule: "weekdays" | "weekends" | null;
   firstRecurringVisitDate: string | null;
   startTime: string;
   endTime: string;
@@ -67,12 +60,15 @@ export function BookingReviewSummary({
   onConfirm: () => void;
   onEdit: () => void;
 }) {
+  const selectedWeeklySchedule = weeklyScheduleOptions.find(
+    ({ value }) => value === weeklySchedule,
+  );
   const timing =
-    scheduleType === "one_time"
+    frequency === "one_time"
       ? formatDate(serviceDate)
-      : `Starts ${formatDate(subscriptionStartDate)} · ${selectedWeekdays
-          .map((day) => weekdayNames[day])
-          .join(", ")}`;
+      : frequency === "weekly"
+        ? `${selectedWeeklySchedule?.label ?? "Weekly"} · Starts ${formatDate(subscriptionStartDate)}`
+        : `Monthly · ${formatDate(subscriptionStartDate)} each month`;
 
   return (
     <section
@@ -98,7 +94,7 @@ export function BookingReviewSummary({
           <p className="text-muted-foreground mt-1 text-sm">
             {startTime}–{endTime} IST
           </p>
-          {scheduleType === "recurring" && firstRecurringVisitDate && (
+          {frequency !== "one_time" && firstRecurringVisitDate && (
             <p className="text-primary mt-2 text-sm font-semibold">
               First visit: {formatDate(firstRecurringVisitDate)}
             </p>

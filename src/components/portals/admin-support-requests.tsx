@@ -48,7 +48,7 @@ export async function AdminSupportRequests({
       .length ?? 0;
 
   return (
-    <PortalShell kind="admin" section="reports">
+    <PortalShell kind="admin" section="support-requests">
       <p className="text-muted-foreground mt-8 leading-relaxed">
         Review cook support and booking issue requests. Notes are visible in the
         cook portal after saving.
