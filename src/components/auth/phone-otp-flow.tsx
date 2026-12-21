@@ -38,7 +38,7 @@ export function IndianMobileInput({
         Mobile number
       </label>
       <div
-        className={`border-border bg-background focus-within:border-primary mt-2 flex min-h-12 items-center rounded-xl border px-4 ${
+        className={`rg-field mt-2 flex items-center px-4 ${
           error ? "border-red-700" : ""
         }`}
       >
@@ -157,7 +157,7 @@ function OtpCodeInput({
                 }
               }
             }}
-            className="border-border bg-background focus-visible:outline-primary/50 size-10 rounded-lg border text-center text-lg font-bold tracking-wider outline-none focus-visible:outline-2 focus-visible:outline-offset-2 sm:size-12"
+            className="rg-field size-10 min-h-10 p-0 text-center text-lg font-bold tracking-wider sm:size-12 sm:min-h-12"
           />
         ))}
       </div>
@@ -293,7 +293,7 @@ export function PhoneOtpFlow({
           <button
             type="submit"
             disabled={requestPending}
-            className="bg-primary text-on-primary hover:bg-foreground focus-visible:outline-primary/50 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-6 py-4 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-70"
+            className="rg-action rg-action--primary w-full"
           >
             {requestPending ? (
               <>
@@ -356,7 +356,7 @@ export function PhoneOtpFlow({
                 <button
                   type="submit"
                   disabled={verifyPending}
-                  className="bg-primary text-on-primary hover:bg-foreground focus-visible:outline-primary/50 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-6 py-4 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-70"
+                  className="rg-action rg-action--primary w-full"
                 >
                   {verifyPending ? (
                     <>

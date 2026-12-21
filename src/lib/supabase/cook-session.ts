@@ -1,9 +1,12 @@
 import { redirect } from "next/navigation";
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
 export async function requireCookApplicantSession() {
   const supabase = await createClient();
   const { data: userResult, error: userError } = await supabase.auth.getUser();
+
+  if (isAuthSessionMissingError(userError)) redirect("/cook/login");
 
   if (userError) {
     if (
@@ -46,7 +49,9 @@ export async function requireCookSession() {
 
   const { data: profile, error } = await session.supabase
     .from("cook_profiles")
-    .select("id")
+    .select(
+      "id, display_name, supported_cuisines, can_cook_non_veg, experience_years, bio, service_postal_codes, available_weekdays, available_from, available_to, is_active, created_at",
+    )
     .eq("id", session.userId)
     .eq("is_active", true)
     .maybeSingle();
@@ -62,5 +67,5 @@ export async function requireCookSession() {
     );
   }
 
-  return session;
+  return { ...session, profile };
 }

@@ -50,7 +50,7 @@ export function CookApplicationDecision({
           name="rejectionReason"
           rows={2}
           maxLength={500}
-          className="border-border bg-background focus:border-primary focus-visible:outline-primary/30 mt-2 w-full rounded-xl border px-4 py-3 text-sm outline-none focus-visible:outline-2"
+          className="rg-field mt-2 text-sm"
         />
       </div>
       <div className="flex flex-wrap gap-3">
@@ -59,7 +59,7 @@ export function CookApplicationDecision({
           name="decision"
           value="approve"
           disabled={pending || !contactVerified}
-          className="bg-primary text-on-primary hover:bg-foreground focus-visible:outline-primary/50 rounded-full px-5 py-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-70"
+          className="rg-action rg-action--primary text-sm"
         >
           Approve cook
         </button>

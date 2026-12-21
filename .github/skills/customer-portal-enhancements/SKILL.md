@@ -1,8 +1,9 @@
 ---
+name: customer-portal-enhancements
 description: Implement the planned RasoiGo customer portal enhancements
+disable-model-invocation: true
 argument-hint: "Implement the next incomplete phase, or name a specific phase"
 ---
-
 You are implementing the planned customer portal improvements for RasoiGo.
 
 Use the existing Next.js 16, React, TypeScript, Supabase, Tailwind CSS, and

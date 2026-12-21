@@ -10,7 +10,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export async function CookEarnings() {
   const { supabase, userId } = await requireCookSession();
   const admin = createAdminClient();
-  const [settingsResult, bookingsResult] = await Promise.all([
+  const [settingsResult, bookingsResult, payoutsResult] = await Promise.all([
     admin
       .from("platform_settings")
       .select("numeric_value")
@@ -19,10 +19,15 @@ export async function CookEarnings() {
     supabase
       .from("customer_bookings")
       .select(
-        "id, customer_id, address_id, cook_id, cook_name, cuisine, party_size, schedule_type, service_date, subscription_start_date, weekdays, start_time, end_time, assignment_mode, selected_items, status, created_at",
+        "id, customer_id, address_id, cook_id, cook_name, cuisine, party_size, schedule_type, recurrence_frequency, service_date, subscription_start_date, weekdays, start_time, end_time, assignment_mode, selected_items, status, created_at",
       )
       .eq("cook_id", userId)
       .eq("status", "confirmed"),
+    supabase
+      .from("cook_payouts")
+      .select("id, amount, period_label, reference_note, paid_at")
+      .eq("cook_id", userId)
+      .order("paid_at", { ascending: false }),
   ]);
 
   if (settingsResult.error) {
@@ -33,6 +38,11 @@ export async function CookEarnings() {
   if (bookingsResult.error) {
     throw new Error("Unable to load your earning bookings.", {
       cause: bookingsResult.error,
+    });
+  }
+  if (payoutsResult.error) {
+    throw new Error("Unable to load your payout history.", {
+      cause: payoutsResult.error,
     });
   }
 
@@ -99,9 +109,11 @@ export async function CookEarnings() {
               >
                 <div>
                   <p className="font-semibold">
-                    {entry.scheduleType === "recurring"
-                      ? "Weekly visit"
-                      : "One-time visit"}
+                    {entry.frequency === "monthly"
+                      ? "Monthly visit"
+                      : entry.frequency === "weekly"
+                        ? "Weekly visit"
+                        : "One-time visit"}
                   </p>
                   <p className="text-muted-foreground mt-1 text-sm">
                     Completed{" "}
@@ -119,6 +131,35 @@ export async function CookEarnings() {
                     Cook earning for this visit
                   </p>
                 </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+      <section className="mt-8" aria-labelledby="payout-history-heading">
+        <h2 id="payout-history-heading" className="font-serif text-2xl">
+          Payout history
+        </h2>
+        {(payoutsResult.data ?? []).length === 0 ? (
+          <p className="text-muted-foreground border-border bg-card mt-4 rounded-2xl border border-dashed p-6">
+            No payouts have been recorded yet.
+          </p>
+        ) : (
+          <ol className="divide-border border-border mt-4 divide-y rounded-2xl border">
+            {(payoutsResult.data ?? []).map((payout) => (
+              <li
+                key={payout.id}
+                className="flex flex-wrap items-center justify-between gap-4 p-5"
+              >
+                <div>
+                  <p className="font-semibold">{payout.period_label}</p>
+                  <p className="text-muted-foreground mt-1 text-sm">
+                    {payout.reference_note ?? "Payout recorded by RasoiGo"}
+                  </p>
+                </div>
+                <p className="font-serif text-xl font-bold">
+                  {formatEarningAmount(payout.amount)}
+                </p>
               </li>
             ))}
           </ol>

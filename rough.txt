@@ -1,0 +1,23 @@
+Role	    Name	            Mobile	    OTP
+Admin	    Admin	            9028719200	123456
+Cook	    Aishwarya	        7387764512	123456
+Cook	    Prajakta	        8421160046	123456
+Customer	Rajesh Tiwatne	    8788192628	123456
+Customer	Pravin	            9404857754	123456
+
+completed
+
+#on booking page give him an option to add more items. 
+
+
+remining
+Move next cooking visit and address to the top of the dashboard
+
+
+
+Remove Choose recurring days from cutomer portal
+Give option like one-time visit, weekly visit and monthly visit
+Weekly Visit (Dropdown containing 2 options - Weekdays / Weekends)
+
+Note: weekdays visit - 5 days no changes
+Weekend Visit - 2 days no changes

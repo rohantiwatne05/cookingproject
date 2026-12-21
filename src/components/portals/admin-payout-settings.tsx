@@ -17,11 +17,8 @@ export function AdminPayoutSettings({
   } satisfies PayoutSettingsState);
 
   return (
-    <form
-      action={action}
-      className="border-border bg-card mt-8 max-w-xl rounded-2xl border p-6"
-    >
-      <span className="bg-sun-soft/70 grid size-11 place-items-center rounded-full text-[#9b6500]">
+    <form action={action} className="rg-card mt-8 max-w-xl p-6">
+      <span className="bg-sun-soft/70 text-warning-foreground grid size-11 place-items-center rounded-full">
         <Percent size={20} aria-hidden="true" />
       </span>
       <h2 className="mt-4 font-serif text-2xl">Cook payout percentage</h2>
@@ -59,7 +56,7 @@ export function AdminPayoutSettings({
           step="0.5"
           defaultValue={state.percentage ?? initialPercentage}
           required
-          className="border-border bg-background focus:border-primary min-h-12 w-full rounded-xl border px-4 py-3 pr-12 text-lg font-bold outline-none"
+          className="rg-field pr-12 text-lg font-bold"
         />
         <span className="text-muted-foreground absolute inset-y-0 right-4 flex items-center font-bold">
           %
@@ -68,7 +65,7 @@ export function AdminPayoutSettings({
       <button
         type="submit"
         disabled={pending}
-        className="bg-primary text-primary-foreground mt-5 inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-3 font-bold disabled:opacity-60"
+        className="rg-action rg-action--primary mt-5 disabled:opacity-60"
       >
         {pending ? (
           <LoaderCircle className="animate-spin" size={17} aria-hidden="true" />

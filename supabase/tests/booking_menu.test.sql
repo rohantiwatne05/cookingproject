@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(23);
+select plan(32);
 
 select public.sync_food_catalogue(
   $catalogue$
@@ -547,6 +547,7 @@ begin
     cook_name,
     cuisine,
     schedule_type,
+    subscription_start_date,
     weekdays,
     start_time,
     end_time,
@@ -560,6 +561,7 @@ begin
     'Menu Test Cook',
     null,
     'recurring',
+    visit_date,
     array[extract(isodow from visit_date)::smallint],
     visit_start,
     visit_end,
@@ -573,6 +575,191 @@ select throws_ok(
   'P0001',
   'Changes are only allowed until 2 hours before the next visit',
   'Customers cannot change an active recurring visit within the cutoff'
+);
+
+insert into public.cook_profiles (
+  id,
+  display_name,
+  supported_cuisines,
+  service_postal_codes,
+  available_weekdays,
+  available_from,
+  available_to,
+  is_active
+)
+values (
+  'f3000000-0000-4000-8000-000000000007',
+  'Weekdays Only Test Cook',
+  array['Maharashtrian'],
+  array['411001'],
+  array[1, 2, 3, 4, 5]::smallint[],
+  '08:00',
+  '12:00',
+  true
+);
+
+insert into public.cook_profiles (
+  id,
+  display_name,
+  supported_cuisines,
+  service_postal_codes,
+  available_weekdays,
+  available_from,
+  available_to,
+  is_active
+)
+values (
+  'f3000000-0000-4000-8000-000000000008',
+  'Weekly Test Cook',
+  array['Maharashtrian'],
+  array['411001'],
+  array[1, 2, 3, 4, 5, 6, 7]::smallint[],
+  '08:00',
+  '12:00',
+  true
+);
+
+create temporary table created_weekly_booking as
+select public.create_customer_booking_with_menu_and_party_size(
+  'f3000000-0000-4000-8000-000000000002',
+  'recurring',
+  null,
+  current_date + 14,
+  array[1, 2, 3, 4, 5]::smallint[],
+  '11:00',
+  'choose',
+  'f3000000-0000-4000-8000-000000000008',
+  array[]::uuid[],
+  array[]::uuid[],
+  1::smallint
+) as id;
+
+create temporary table created_monthly_booking as
+select public.create_customer_booking_with_menu_and_party_size(
+  'f3000000-0000-4000-8000-000000000002',
+  'recurring',
+  null,
+  current_date + 14,
+  null,
+  '11:00',
+  'choose',
+  'f3000000-0000-4000-8000-000000000004',
+  array[]::uuid[],
+  array[]::uuid[],
+  1::smallint
+) as id;
+
+select ok(
+  (
+    select booking.recurrence_frequency = 'weekly'
+      and booking.weekdays = array[1, 2, 3, 4, 5]::smallint[]
+    from public.customer_bookings as booking
+    where booking.id = (select id from created_weekly_booking)
+  ),
+  'Weekly bookings store all five weekdays in one series'
+);
+select ok(
+  (
+    select booking.recurrence_frequency = 'monthly'
+      and booking.weekdays is null
+    from public.customer_bookings as booking
+    where booking.id = (select id from created_monthly_booking)
+  ),
+  'Monthly bookings store an explicit monthly frequency without weekly days'
+);
+select is(
+  (
+    select count(*)::integer
+    from public.customer_bookings as booking
+    where booking.customer_id = 'f3000000-0000-4000-8000-000000000001'
+      and booking.recurrence_frequency = 'monthly'
+      and booking.subscription_start_date = current_date + 14
+      and booking.start_time = time '11:00'
+  ),
+  1,
+  'A monthly series is stored once rather than duplicated into visit rows'
+);
+select is(
+  public.monthly_recurrence_date(date '2030-01-31', 1),
+  date '2030-02-28',
+  'Monthly visits clamp the 31st to February month-end'
+);
+select is(
+  public.monthly_recurrence_date(date '2030-01-31', 2),
+  date '2030-03-31',
+  'Monthly clamping keeps the original day-of-month anchor'
+);
+select is(
+  (
+    select count(*)::integer
+    from public.find_available_cooks(
+      'f3000000-0000-4000-8000-000000000002',
+      null,
+      'one_time',
+      current_date + 14,
+      null,
+      null,
+      '11:00',
+      '12:00'
+    ) as available
+    where available.id = 'f3000000-0000-4000-8000-000000000004'
+  ),
+  0,
+  'A one-time visit cannot overlap an existing monthly occurrence'
+);
+select is(
+  (
+    select count(*)::integer
+    from public.find_available_cooks(
+      'f3000000-0000-4000-8000-000000000002',
+      null,
+      'recurring',
+      null,
+      current_date + 30,
+      array[1, 2, 3, 4, 5]::smallint[],
+      '11:00',
+      '12:00'
+    ) as available
+    where available.id = 'f3000000-0000-4000-8000-000000000004'
+  ),
+  0,
+  'A weekly series cannot overlap an existing monthly series'
+);
+select is(
+  (
+    select count(*)::integer
+    from public.find_available_cooks(
+      'f3000000-0000-4000-8000-000000000002',
+      null,
+      'recurring',
+      null,
+      current_date + 14,
+      null,
+      '11:00',
+      '12:00'
+    ) as available
+    where available.id = 'f3000000-0000-4000-8000-000000000004'
+  ),
+  0,
+  'A monthly series cannot overlap a matching monthly series'
+);
+select is(
+  (
+    select count(*)::integer
+    from public.find_available_cooks(
+      'f3000000-0000-4000-8000-000000000002',
+      null,
+      'recurring',
+      null,
+      current_date + 30,
+      null,
+      '11:00',
+      '12:00'
+    ) as available
+    where available.id = 'f3000000-0000-4000-8000-000000000007'
+  ),
+  0,
+  'Monthly matching excludes cooks not available all seven weekdays'
 );
 
 select * from finish();

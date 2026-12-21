@@ -24,6 +24,7 @@ describe("service pricing", () => {
   it("formats rupees and selects the booking schedule price", () => {
     expect(formatIndianRupees(4799)).toBe("₹4,799");
     expect(getBookingPricing("one_time").launchPrice).toBe(119);
-    expect(getBookingPricing("recurring").launchPrice).toBe(1680);
+    expect(getBookingPricing("weekly").launchPrice).toBe(1680);
+    expect(getBookingPricing("monthly").launchPrice).toBe(4799);
   });
 });
