@@ -77,8 +77,8 @@ export default async function CustomerBookingsPage({
     <PortalShell kind="customer" section="bookings">
       <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
         <p className="text-muted-foreground max-w-2xl leading-relaxed">
-          Manage upcoming visits, weekly subscriptions, and past bookings from
-          one place.
+          Manage upcoming visits, recurring subscriptions, and past bookings
+          from one place.
         </p>
         <Link
           href="/customer/menu"
@@ -132,11 +132,13 @@ export default async function CustomerBookingsPage({
             const timing =
               booking.schedule_type === "one_time"
                 ? `One-time · ${booking.service_date}`
-                : `Weekly · From ${booking.subscription_start_date ?? "saved start date"} · ${(
-                    booking.weekdays ?? []
-                  )
-                    .map((day) => weekdayNames[day])
-                    .join(", ")}`;
+                : booking.recurrence_frequency === "monthly"
+                  ? `Monthly · From ${booking.subscription_start_date ?? "saved start date"} · Same calendar date each month`
+                  : `Weekly · From ${booking.subscription_start_date ?? "saved start date"} · ${(
+                      booking.weekdays ?? []
+                    )
+                      .map((day) => weekdayNames[day])
+                      .join(", ")}`;
             const selectedItems = bookingMenuItemsSnapshotSchema.parse(
               booking.selected_items,
             );
@@ -152,7 +154,9 @@ export default async function CustomerBookingsPage({
                             ? "Cancelled visit"
                             : "Completed visit"
                           : booking.schedule_type === "recurring"
-                            ? "Weekly subscription"
+                            ? booking.recurrence_frequency === "monthly"
+                              ? "Monthly subscription"
+                              : "Weekly subscription"
                             : "Upcoming visit"}
                       </p>
                       <h2 className="mt-2 font-serif text-2xl">

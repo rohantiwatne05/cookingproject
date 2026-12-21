@@ -202,9 +202,11 @@ export default async function CustomerDashboard() {
               </div>
               <p className="text-muted-foreground mt-5 border-t pt-4 text-sm leading-relaxed">
                 {nextBooking.booking.schedule_type === "recurring"
-                  ? `Weekly · ${(nextBooking.booking.weekdays ?? [])
-                      .map((day) => weekdayNames[day])
-                      .join(", ")}`
+                  ? nextBooking.booking.recurrence_frequency === "monthly"
+                    ? `Monthly · day ${nextBooking.booking.subscription_start_date?.slice(-2) ?? "—"} (month-end if needed)`
+                    : `Weekly · ${(nextBooking.booking.weekdays ?? [])
+                        .map((day) => weekdayNames[day])
+                        .join(", ")}`
                   : "One-time visit"}
               </p>
             </div>

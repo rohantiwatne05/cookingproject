@@ -5,11 +5,15 @@ Cook	    Prajakta	        8421160046	123456
 Customer	Rajesh Tiwatne	    8788192628	123456
 Customer	Pravin	            9404857754	123456
 
+completed
+
+#on booking page give him an option to add more items. 
 
 
+remining
 Move next cooking visit and address to the top of the dashboard
 
-on booking page give him an option to add more items. 
+
 
 Remove Choose recurring days from cutomer portal
 Give option like one-time visit, weekly visit and monthly visit

@@ -9,6 +9,7 @@ type BookingOption = {
   service_date: string | null;
   start_time: string;
   schedule_type: string;
+  recurrence_frequency: string | null;
 };
 
 export function CookSupportForm({ bookings }: { bookings: BookingOption[] }) {
@@ -54,7 +55,9 @@ export function CookSupportForm({ bookings }: { bookings: BookingOption[] }) {
           {bookings.map((booking) => (
             <option key={booking.id} value={booking.id}>
               {booking.schedule_type === "recurring"
-                ? "Weekly visit"
+                ? booking.recurrence_frequency === "monthly"
+                  ? "Monthly visit"
+                  : "Weekly visit"
                 : booking.service_date}{" "}
               · {booking.start_time.slice(0, 5)} IST
             </option>

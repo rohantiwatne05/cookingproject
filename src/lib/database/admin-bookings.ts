@@ -12,6 +12,7 @@ export type AdminBookingRecord = Pick<
   | "cook_name"
   | "party_size"
   | "schedule_type"
+  | "recurrence_frequency"
   | "service_date"
   | "subscription_start_date"
   | "weekdays"
@@ -46,7 +47,7 @@ export async function listAdminBookings(
   let query = admin
     .from("customer_bookings")
     .select(
-      "id, customer_id, address_id, cook_id, cook_name, party_size, schedule_type, service_date, subscription_start_date, weekdays, start_time, end_time, assignment_mode, selected_items, status, created_at",
+      "id, customer_id, address_id, cook_id, cook_name, party_size, schedule_type, recurrence_frequency, service_date, subscription_start_date, weekdays, start_time, end_time, assignment_mode, selected_items, status, created_at",
     )
     .order("created_at", { ascending: false });
 

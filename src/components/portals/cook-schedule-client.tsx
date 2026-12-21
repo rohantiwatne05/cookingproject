@@ -153,13 +153,19 @@ export function CookScheduleClient({
                     </span>
                     {dateTimestamp !== null
                       ? formatDate(dateTimestamp)
-                      : `Weekly · ${formatWeekdays(booking.weekdays)}`}
+                      : booking.recurrence_frequency === "monthly"
+                        ? "Monthly"
+                        : `Weekly · ${formatWeekdays(booking.weekdays)}`}
                   </p>
                   <p className="text-muted-foreground mt-2 inline-flex items-center gap-2 text-sm">
                     <Clock3 size={16} aria-hidden="true" />
                     {formatTime(booking.start_time)}–
                     {formatTime(booking.end_time)}
-                    {booking.schedule_type === "recurring" ? " · Weekly" : ""}
+                    {booking.schedule_type === "recurring"
+                      ? booking.recurrence_frequency === "monthly"
+                        ? " · Monthly"
+                        : " · Weekly"
+                      : ""}
                   </p>
                   {booking.schedule_type === "recurring" &&
                     booking.subscription_start_date && (

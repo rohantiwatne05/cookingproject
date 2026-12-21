@@ -9,6 +9,7 @@ describe("customer booking management", () => {
     const booking = {
       status: "confirmed",
       schedule_type: "one_time",
+      recurrence_frequency: null,
       service_date: "2026-12-21",
       subscription_start_date: null,
       weekdays: null,
@@ -34,6 +35,7 @@ describe("customer booking management", () => {
     const booking = {
       status: "confirmed",
       schedule_type: "recurring",
+      recurrence_frequency: "weekly",
       service_date: null,
       subscription_start_date: "2026-12-01",
       weekdays: [7],
@@ -71,6 +73,7 @@ describe("customer booking management", () => {
         {
           status: "confirmed",
           schedule_type: "recurring",
+          recurrence_frequency: "weekly",
           service_date: null,
           subscription_start_date: "2026-12-25",
           weekdays: [5],
@@ -80,5 +83,31 @@ describe("customer booking management", () => {
         new Date("2026-12-20T02:00:00.000Z"),
       ),
     ).toBe(true);
+  });
+
+  it("applies the change cutoff to the next monthly date", () => {
+    const booking = {
+      status: "confirmed",
+      schedule_type: "recurring",
+      recurrence_frequency: "monthly",
+      service_date: null,
+      subscription_start_date: "2030-01-31",
+      weekdays: null,
+      start_time: "09:00:00",
+      end_time: "10:30:00",
+    };
+
+    expect(
+      isCustomerBookingChangeAllowed(
+        booking,
+        new Date("2030-02-28T01:00:00.000Z"),
+      ),
+    ).toBe(true);
+    expect(
+      isCustomerBookingChangeAllowed(
+        booking,
+        new Date("2030-02-28T02:00:00.000Z"),
+      ),
+    ).toBe(false);
   });
 });
