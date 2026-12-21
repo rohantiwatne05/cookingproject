@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowRight,
   Check,
@@ -14,6 +15,10 @@ import {
   Search,
   Utensils,
 } from "lucide-react";
+import {
+  catalogueCategoryImages,
+  catalogueDishImages,
+} from "@/lib/catalogue/dish-images";
 import type {
   CatalogueMeal,
   DietaryFilter,
@@ -82,6 +87,9 @@ export function FoodCatalogueBrowser({
   );
   const [selectedExtraIds, setSelectedExtraIds] = useState(
     () => new Set(initialSelectedExtraIds),
+  );
+  const [unavailableImageSources, setUnavailableImageSources] = useState(
+    () => new Set<string>(),
   );
 
   const activeMeal = meals.find((meal) => meal.id === activeCategory);
@@ -188,6 +196,9 @@ export function FoodCatalogueBrowser({
 
   function renderDishCard(dish: DishEntry) {
     const selected = selectedDishIds.has(dish.id);
+    const dishPhoto = catalogueDishImages[dish.name];
+    const showDishPhoto =
+      dishPhoto && !unavailableImageSources.has(dishPhoto.src);
     const placeholderColor =
       dish.dietary_type === "vegetarian"
         ? "bg-sage-soft"
@@ -215,19 +226,43 @@ export function FoodCatalogueBrowser({
           }`}
         >
           <span
-            aria-hidden="true"
-            className={`relative grid w-full place-items-center ${
+            className={`relative grid w-full place-items-center overflow-hidden ${
               viewMode === "gallery" ? "aspect-[16/10]" : "aspect-[4/3]"
-            } ${placeholderColor}`}
+            } ${showDishPhoto ? "bg-muted" : placeholderColor}`}
           >
+            {showDishPhoto ? (
+              <Image
+                src={dishPhoto.src}
+                alt={dishPhoto.alt}
+                fill
+                sizes={
+                  viewMode === "gallery"
+                    ? "(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                    : "(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 25vw"
+                }
+                className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+                onError={() =>
+                  setUnavailableImageSources((current) =>
+                    new Set(current).add(dishPhoto.src),
+                  )
+                }
+              />
+            ) : (
+              <span aria-hidden="true">
+                <span className="border-primary/10 bg-background/30 absolute size-20 rounded-full border sm:size-24" />
+                <span className="bg-card/85 text-primary border-primary/15 relative grid size-14 place-items-center rounded-full border shadow-sm">
+                  <Utensils size={24} strokeWidth={1.6} />
+                </span>
+              </span>
+            )}
+            {showDishPhoto && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent"
+              />
+            )}
             <span
               aria-hidden="true"
-              className="border-primary/10 bg-background/30 absolute size-20 rounded-full border sm:size-24"
-            />
-            <span className="bg-card/85 text-primary border-primary/15 relative grid size-14 place-items-center rounded-full border shadow-sm">
-              <Utensils size={24} strokeWidth={1.6} />
-            </span>
-            <span
               className={`absolute top-3 right-3 grid size-8 place-items-center rounded-full ${
                 selected
                   ? "bg-primary text-on-primary"
@@ -343,6 +378,7 @@ export function FoodCatalogueBrowser({
             { id: "extras", name: "Extras" },
           ].map((category) => {
             const active = activeCategory === category.id;
+            const categoryPhoto = catalogueCategoryImages[category.id];
             return (
               <button
                 key={category.id}
@@ -355,8 +391,24 @@ export function FoodCatalogueBrowser({
                     : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
-                <span className="grid size-7 shrink-0 place-items-center">
-                  {categoryIcon(category.id)}
+                <span className="relative grid size-7 shrink-0 place-items-center overflow-hidden rounded-full">
+                  {categoryPhoto &&
+                  !unavailableImageSources.has(categoryPhoto.src) ? (
+                    <Image
+                      src={categoryPhoto.src}
+                      alt=""
+                      fill
+                      sizes="28px"
+                      className="object-cover"
+                      onError={() =>
+                        setUnavailableImageSources((current) =>
+                          new Set(current).add(categoryPhoto.src),
+                        )
+                      }
+                    />
+                  ) : (
+                    categoryIcon(category.id)
+                  )}
                 </span>
                 <span className="whitespace-nowrap">{category.name}</span>
               </button>

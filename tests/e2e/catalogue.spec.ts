@@ -33,6 +33,69 @@ test("customers can filter dishes and select a canonical dish across meals", asy
   await expect(selectedEggBhurji).toBeVisible();
 });
 
+test("public catalogue hero links directly to the dish browser", async ({
+  page,
+}) => {
+  await page.goto("/menu");
+  await page.getByRole("link", { name: "Browse dishes" }).click();
+
+  await expect(page).toHaveURL(/\/menu#food-catalogue$/);
+  await expect(
+    page.getByRole("heading", { name: "Browse the catalogue" }),
+  ).toBeInViewport();
+});
+
+test("curated dish photos display and unmapped dishes keep their fallback", async ({
+  page,
+}) => {
+  await page.goto("/menu");
+
+  const catalogue = page.locator("#food-catalogue");
+  const kandaPoha = catalogue.getByRole("button", {
+    name: "Add Kanda Poha to your menu",
+  });
+  await expect(kandaPoha.locator("img")).toHaveAttribute(
+    "alt",
+    "Kanda poha topped with peanuts, grated coconut, and curry leaves.",
+  );
+
+  const chickenBiryani = catalogue.getByRole("button", {
+    name: "Add Chicken Biryani to your menu",
+  });
+  await expect(chickenBiryani.locator("img")).toHaveAttribute(
+    "alt",
+    "Chicken biryani with basmati rice, herbs, and lime.",
+  );
+
+  const bombaySandwich = catalogue.getByRole("button", {
+    name: "Add Bombay Sandwich to your menu",
+  });
+  await expect(bombaySandwich.locator("img")).toHaveAttribute(
+    "alt",
+    "Indian vegetable grilled sandwich topped with sev and chutney.",
+  );
+
+  await expect(
+    catalogue
+      .getByRole("button", { name: "Add Egg Bhurji to your menu" })
+      .locator("img"),
+  ).toHaveCount(0);
+});
+
+test("dish cards use their illustration when a curated photo fails to load", async ({
+  page,
+}) => {
+  await page.route("**/_next/image**", (route) => route.abort());
+  await page.goto("/menu");
+
+  await expect(
+    page
+      .locator("#food-catalogue")
+      .getByRole("button", { name: "Add Kanda Poha to your menu" })
+      .locator("img"),
+  ).toHaveCount(0);
+});
+
 test("catalogue fits narrow mobile viewports without horizontal scrolling", async ({
   page,
 }) => {
