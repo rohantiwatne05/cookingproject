@@ -51,7 +51,12 @@ export function AdminSupportRequestForm({
         </div>
       </div>
       {state.message && (
-        <p role="status" className="text-muted-foreground mt-3 text-sm">
+        <p
+          role={state.status === "error" ? "alert" : "status"}
+          className={`mt-3 text-sm ${
+            state.status === "error" ? "text-red-800" : "text-muted-foreground"
+          }`}
+        >
           {state.message}
         </p>
       )}

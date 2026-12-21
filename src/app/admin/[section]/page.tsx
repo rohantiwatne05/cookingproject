@@ -1,7 +1,9 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { AdminCustomers } from "@/components/portals/admin-customers";
 import { AdminBookings } from "@/components/portals/admin-bookings";
 import { AdminPayoutSettings } from "@/components/portals/admin-payout-settings";
 import { AdminRecordPayout } from "@/components/portals/admin-record-payout";
+import { AdminServiceAreas } from "@/components/portals/admin-service-areas";
 import { AdminSupportRequests } from "@/components/portals/admin-support-requests";
 import { AdminCookDirectory } from "@/components/portals/admin-cook-directory";
 import { AdminCookReview } from "@/components/portals/admin-cook-review";
@@ -18,12 +20,15 @@ const adminSections = new Set([
   "payments",
   "service-areas",
   "reports",
+  "support-requests",
 ]);
 
 export default async function AdminSection({
   params,
+  searchParams,
 }: {
   params: Promise<{ section: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { section } = await params;
 
@@ -31,7 +36,14 @@ export default async function AdminSection({
     notFound();
   }
 
+  if (section === "overview") redirect("/admin");
+  if (section === "reports") redirect("/admin/support-requests");
+
   const { admin } = await requireAdminSession();
+
+  if (section === "customers") {
+    return <AdminCustomers admin={admin} searchParams={searchParams} />;
+  }
 
   if (section === "cook-verification") {
     return <AdminCookReview admin={admin} />;
@@ -42,7 +54,27 @@ export default async function AdminSection({
   }
 
   if (section === "bookings") {
-    return <AdminBookings admin={admin} />;
+    return (
+      <AdminBookings
+        admin={admin}
+        section="bookings"
+        searchParams={searchParams}
+      />
+    );
+  }
+
+  if (section === "subscriptions") {
+    return (
+      <AdminBookings
+        admin={admin}
+        section="subscriptions"
+        searchParams={searchParams}
+      />
+    );
+  }
+
+  if (section === "service-areas") {
+    return <AdminServiceAreas admin={admin} />;
   }
 
   if (section === "payments") {
@@ -83,7 +115,7 @@ export default async function AdminSection({
     );
   }
 
-  if (section === "reports") {
+  if (section === "support-requests") {
     return <AdminSupportRequests admin={admin} />;
   }
 
