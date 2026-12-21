@@ -18,7 +18,11 @@ import {
 import { FoodCatalogueBrowser } from "@/components/catalogue/food-catalogue-browser";
 import type { CustomerAddress } from "@/lib/database/customer-addresses";
 import type { CatalogueMeal } from "@/lib/catalogue/model";
-import { formatIndianRupees, getBookingPricing } from "@/lib/pricing";
+import {
+  formatIndianRupees,
+  getBookingPricing,
+  type ServiceBasePrices,
+} from "@/lib/pricing";
 import { BookingReviewSummary } from "@/components/portals/booking-review-summary";
 import {
   bookingPartySizeOptions,
@@ -48,6 +52,7 @@ export function CustomerBookingForm({
   selectedExtraIds,
   selectedMenuItems: initialMenuItems,
   meals,
+  basePrices,
 }: {
   addresses: CustomerAddress[];
   initialScheduleType: "one_time" | "recurring";
@@ -55,6 +60,7 @@ export function CustomerBookingForm({
   selectedExtraIds: string[];
   selectedMenuItems: BookingMenuItemSnapshot[];
   meals: CatalogueMeal[];
+  basePrices: ServiceBasePrices;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -276,7 +282,11 @@ export function CustomerBookingForm({
             ...selectedWeeklySchedule.weekdays,
           ])
         : null;
-  const bookingPricing = getBookingPricing(frequency);
+  const bookingPricing = getBookingPricing(
+    frequency,
+    selectedDuration ?? 60,
+    basePrices,
+  );
   const selectedAddress = addresses.find((address) => address.id === addressId);
   const selectedCook = cooks?.find((cook) => cook.id === cookId) ?? null;
   const selectedEndTime =
@@ -309,7 +319,7 @@ export function CustomerBookingForm({
       >
         <fieldset
           disabled={isPending}
-          className="space-y-7 disabled:opacity-70"
+          className="min-w-0 space-y-7 disabled:opacity-70"
         >
           <section
             aria-labelledby="booking-menu-heading"
@@ -376,7 +386,7 @@ export function CustomerBookingForm({
                 invalidateScheduleSearch();
                 setAddressId(event.target.value);
               }}
-              className="border-border bg-background focus:border-primary mt-2 w-full rounded-xl border px-4 py-3"
+              className="rg-field mt-2"
               required
             >
               {addresses.map((address) => (
@@ -445,7 +455,7 @@ export function CustomerBookingForm({
                   );
                 }}
                 required
-                className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+                className="rg-field mt-2"
               >
                 {weeklyScheduleOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -474,7 +484,7 @@ export function CustomerBookingForm({
                   setServiceDate(event.target.value);
                 }}
                 required
-                className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+                className="rg-field mt-2"
               />
             </div>
           ) : (
@@ -498,7 +508,7 @@ export function CustomerBookingForm({
                     setSubscriptionStartDate(event.target.value);
                   }}
                   required
-                  className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+                  className="rg-field mt-2"
                 />
                 <p className="text-muted-foreground mt-2 text-sm">
                   {frequency === "monthly"
@@ -540,7 +550,7 @@ export function CustomerBookingForm({
                 setStartTime(event.target.value);
               }}
               required
-              className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+              className="rg-field mt-2"
             />
           </div>
           <p className="text-muted-foreground -mt-4 text-sm">
@@ -571,7 +581,7 @@ export function CustomerBookingForm({
                   );
                 }}
                 required
-                className="border-border bg-background focus:border-primary mt-2 w-full rounded-xl border px-4 py-3"
+                className="rg-field mt-2"
               >
                 <option value="" disabled>
                   Select number of people
@@ -587,9 +597,36 @@ export function CustomerBookingForm({
                 )}
               </select>
               {selectedDuration !== null && (
-                <p className="text-muted-foreground mt-3 text-sm">
-                  Estimated cooking time: {selectedDuration} minutes.
-                </p>
+                <>
+                  <p className="text-muted-foreground mt-3 text-sm">
+                    Estimated cooking time: {selectedDuration} minutes.
+                  </p>
+                  <div className="border-border bg-muted mt-4 rounded-xl border p-4">
+                    <div className="flex flex-wrap items-end justify-between gap-4">
+                      <div>
+                        <p className="text-sm font-bold">
+                          Estimated service price
+                        </p>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                          {bookingPricing.name} · {selectedDuration} min ·
+                          groceries excluded
+                        </p>
+                      </div>
+                      <p>
+                        <span className="text-muted-foreground text-sm line-through">
+                          {formatIndianRupees(bookingPricing.originalPrice)}
+                        </span>
+                        <span className="text-foreground ml-2 font-serif text-2xl font-bold">
+                          {formatIndianRupees(bookingPricing.launchPrice)}
+                        </span>
+                      </p>
+                    </div>
+                    <p className="text-muted-foreground mt-3 text-xs leading-relaxed">
+                      Payment is not collected yet. This amount is based on the
+                      selected cooking duration.
+                    </p>
+                  </div>
+                </>
               )}
               <p className="text-muted-foreground mt-2 text-sm">
                 We&apos;ll check cook availability for this group size.
@@ -600,7 +637,7 @@ export function CustomerBookingForm({
           <button
             type="submit"
             disabled={isPending || (hasCookCandidates && partySize === null)}
-            className="bg-primary text-on-primary inline-flex items-center gap-2 rounded-full px-6 py-3 font-bold disabled:opacity-70"
+            className="rg-action rg-action--primary disabled:opacity-70"
           >
             {isPending
               ? "Checking cooks"
@@ -625,29 +662,6 @@ export function CustomerBookingForm({
           aria-labelledby="assignment-heading"
           className="border-border mt-10 border-t pt-8"
         >
-          <div className="border-border bg-background rounded-2xl border p-5">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-sm font-bold">Launch service price</p>
-                <p className="text-muted-foreground mt-1 text-sm">
-                  {bookingPricing.name} · groceries excluded
-                </p>
-              </div>
-              <p>
-                <span className="text-muted-foreground text-sm line-through">
-                  {formatIndianRupees(bookingPricing.originalPrice)}
-                </span>
-                <span className="text-foreground ml-2 font-serif text-2xl font-bold">
-                  {formatIndianRupees(bookingPricing.launchPrice)}
-                </span>
-              </p>
-            </div>
-            <p className="text-muted-foreground mt-3 text-xs leading-relaxed">
-              Payment is not collected yet. This amount confirms the applicable
-              launch price before booking.
-            </p>
-          </div>
-
           <h2 id="assignment-heading" className="font-serif text-2xl">
             Choose how to find your cook
           </h2>
@@ -791,7 +805,7 @@ export function CustomerBookingForm({
                 isPending ||
                 (assignmentMode === "choose" && cookId.length === 0)
               }
-              className="bg-primary text-on-primary mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-70"
+              className="rg-action rg-action--primary mt-6 disabled:cursor-not-allowed"
             >
               Review booking
               <ChefHat size={18} aria-hidden="true" />

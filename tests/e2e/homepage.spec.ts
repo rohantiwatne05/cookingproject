@@ -17,6 +17,30 @@ test("home page introduces RasoiGo and links to core pages", async ({
   ).toBeVisible();
 });
 
+test("home hero background respects motion preferences", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+
+  const heading = page.getByRole("heading", {
+    name: "Good food feels closer to home.",
+  });
+  const ambient = page.locator(".hero-ambient");
+  const glow = page.locator(".hero-ambient__glow").first();
+
+  await expect(ambient).toHaveAttribute("aria-hidden", "true");
+  await expect(glow).toHaveCSS("animation-name", "hero-ambient-drift");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(heading).toBeVisible();
+  await expect(glow).toHaveCSS("animation-name", "none");
+  await expect(heading.locator('[aria-hidden="true"]')).toHaveText("closer");
+  await expect(heading.locator('[aria-hidden="true"] span')).toHaveCount(0);
+});
+
 test("customer registration page collects name and mobile number", async ({
   page,
 }) => {
@@ -89,4 +113,10 @@ test("anonymous visitors are redirected from customer routes to sign-in", async 
     await page.goto(route);
     await expect(page).toHaveURL(/\/login$/);
   }
+
+  await page.goto("/cook/schedule");
+  await expect(page).toHaveURL(/\/cook\/login$/);
+
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin\/login$/);
 });

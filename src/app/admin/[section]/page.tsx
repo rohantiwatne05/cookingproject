@@ -1,12 +1,16 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { AdminCustomers } from "@/components/portals/admin-customers";
 import { AdminBookings } from "@/components/portals/admin-bookings";
 import { AdminPayoutSettings } from "@/components/portals/admin-payout-settings";
+import { AdminServicePricing } from "@/components/portals/admin-service-pricing";
 import { AdminRecordPayout } from "@/components/portals/admin-record-payout";
+import { AdminServiceAreas } from "@/components/portals/admin-service-areas";
 import { AdminSupportRequests } from "@/components/portals/admin-support-requests";
 import { AdminCookDirectory } from "@/components/portals/admin-cook-directory";
 import { AdminCookReview } from "@/components/portals/admin-cook-review";
 import { PortalShell } from "@/components/portals/portal-shell";
 import { requireAdminSession } from "@/lib/supabase/admin-session";
+import { getServiceBasePrices } from "@/lib/service-pricing-settings";
 
 const adminSections = new Set([
   "overview",
@@ -16,14 +20,18 @@ const adminSections = new Set([
   "bookings",
   "subscriptions",
   "payments",
+  "pricing",
   "service-areas",
   "reports",
+  "support-requests",
 ]);
 
 export default async function AdminSection({
   params,
+  searchParams,
 }: {
   params: Promise<{ section: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { section } = await params;
 
@@ -31,7 +39,14 @@ export default async function AdminSection({
     notFound();
   }
 
+  if (section === "overview") redirect("/admin");
+  if (section === "reports") redirect("/admin/support-requests");
+
   const { admin } = await requireAdminSession();
+
+  if (section === "customers") {
+    return <AdminCustomers admin={admin} searchParams={searchParams} />;
+  }
 
   if (section === "cook-verification") {
     return <AdminCookReview admin={admin} />;
@@ -42,7 +57,42 @@ export default async function AdminSection({
   }
 
   if (section === "bookings") {
-    return <AdminBookings admin={admin} />;
+    return (
+      <AdminBookings
+        admin={admin}
+        section="bookings"
+        searchParams={searchParams}
+      />
+    );
+  }
+
+  if (section === "subscriptions") {
+    return (
+      <AdminBookings
+        admin={admin}
+        section="subscriptions"
+        searchParams={searchParams}
+      />
+    );
+  }
+
+  if (section === "service-areas") {
+    return <AdminServiceAreas admin={admin} />;
+  }
+
+  if (section === "pricing") {
+    const initialPrices = await getServiceBasePrices(admin);
+
+    return (
+      <PortalShell kind="admin" section="pricing">
+        <p className="text-muted-foreground mt-8 max-w-2xl leading-relaxed">
+          Configure the launch base price for 60-minute visits. Longer cooking
+          sessions are priced proportionally; existing comparison prices are
+          unchanged.
+        </p>
+        <AdminServicePricing initialPrices={initialPrices} />
+      </PortalShell>
+    );
   }
 
   if (section === "payments") {
@@ -83,7 +133,7 @@ export default async function AdminSection({
     );
   }
 
-  if (section === "reports") {
+  if (section === "support-requests") {
     return <AdminSupportRequests admin={admin} />;
   }
 

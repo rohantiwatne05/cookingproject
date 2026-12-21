@@ -18,10 +18,10 @@ export function CookSkillsSettings({
   return (
     <form
       action={action}
-      className="border-border bg-card mt-8 max-w-3xl space-y-6 rounded-2xl border p-5 sm:p-7"
+      className="rg-card mt-8 max-w-3xl space-y-6 p-5 sm:p-7"
     >
       <div className="flex items-start gap-4">
-        <span className="bg-sun-soft/70 grid size-11 shrink-0 place-items-center rounded-full text-[#9b6500]">
+        <span className="bg-sun-soft/70 text-warning-foreground grid size-11 shrink-0 place-items-center rounded-full">
           <ChefHat size={21} aria-hidden="true" />
         </span>
         <div>
@@ -86,7 +86,7 @@ export function CookSkillsSettings({
       <button
         type="submit"
         disabled={pending}
-        className="bg-primary text-primary-foreground inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-3 font-bold disabled:opacity-60"
+        className="rg-action rg-action--primary disabled:opacity-60"
       >
         {pending ? (
           <LoaderCircle className="animate-spin" size={17} aria-hidden="true" />

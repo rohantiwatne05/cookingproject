@@ -268,7 +268,7 @@ export function CustomerBookingControls({
                     setServiceDate(event.target.value);
                   }}
                   required
-                  className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+                  className="rg-field mt-2"
                 />
               </div>
             ) : (
@@ -290,7 +290,7 @@ export function CustomerBookingControls({
                       setSubscriptionStartDate(event.target.value);
                     }}
                     required
-                    className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+                    className="rg-field mt-2"
                   />
                 </div>
               </div>
@@ -312,14 +312,14 @@ export function CustomerBookingControls({
                   setStartTime(event.target.value);
                 }}
                 required
-                className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+                className="rg-field mt-2"
               />
             </div>
 
             <button
               type="submit"
               disabled={isPending}
-              className="bg-primary text-on-primary rounded-full px-5 py-3 text-sm font-bold disabled:opacity-60"
+              className="rg-action rg-action--primary text-sm disabled:opacity-60"
             >
               {isPending ? "Please wait…" : "Check availability"}
             </button>
@@ -373,7 +373,7 @@ export function CustomerBookingControls({
                           value={cookId}
                           onChange={(event) => setCookId(event.target.value)}
                           required
-                          className="border-border bg-background ml-7 block w-[calc(100%-1.75rem)] rounded-xl border px-4 py-3"
+                          className="rg-field ml-7 w-[calc(100%-1.75rem)]"
                         >
                           <option value="" disabled>
                             Select a cook
@@ -411,7 +411,7 @@ export function CustomerBookingControls({
                       (assignmentMode === "keep" && !currentCookAvailable) ||
                       (assignmentMode === "choose" && !cookId)
                     }
-                    className="bg-primary text-on-primary mt-4 rounded-full px-5 py-3 text-sm font-bold disabled:opacity-60"
+                    className="rg-action rg-action--primary mt-4 text-sm disabled:opacity-60"
                   >
                     {isPending ? "Updating booking…" : "Confirm reschedule"}
                   </button>

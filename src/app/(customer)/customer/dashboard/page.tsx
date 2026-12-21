@@ -99,7 +99,7 @@ export default async function CustomerDashboard() {
 
   return (
     <PortalShell kind="customer" section="dashboard">
-      <div className="text-primary-foreground relative mt-8 overflow-hidden rounded-[2rem] bg-[linear-gradient(135deg,#154d38_0%,#1f6b4f_62%,#2e8060_100%)] p-7 shadow-[0_24px_70px_rgba(31,107,79,0.18)] sm:p-9">
+      <div className="text-primary-foreground relative mt-8 overflow-hidden rounded-[2rem] bg-[linear-gradient(135deg,var(--primary-deep)_0%,var(--primary)_62%,var(--primary-light)_100%)] p-7 shadow-[0_24px_70px_rgba(87,58,82,0.18)] sm:p-9">
         <span
           className="pointer-events-none absolute -top-20 -right-20 size-64 rounded-full border border-white/15 bg-white/[0.06]"
           aria-hidden="true"
@@ -123,7 +123,7 @@ export default async function CustomerDashboard() {
           </div>
           <Link
             href="/customer/menu"
-            className="relative inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-full bg-[#c8401f] px-7 py-4 font-extrabold tracking-tight text-white shadow-[0_14px_34px_rgba(91,37,18,0.28),inset_0_1px_0_rgba(255,255,255,0.25)] transition-transform hover:-translate-y-0.5 hover:bg-[#d84a28] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#fff3df]"
+            className="bg-accent text-accent-foreground focus-outline-on-primary relative inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-full px-7 py-4 font-extrabold tracking-tight shadow-[0_14px_34px_rgba(87,58,82,0.28),inset_0_1px_0_rgba(255,255,255,0.25)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4"
           >
             Choose your menu <ArrowRight size={19} aria-hidden="true" />
           </Link>
@@ -133,9 +133,9 @@ export default async function CustomerDashboard() {
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         <Link
           href="/customer/bookings"
-          className="border-border bg-background hover:border-accent rounded-2xl border p-6 shadow-[0_8px_24px_rgba(24,58,60,0.05)] transition-all hover:-translate-y-0.5"
+          className="rg-card bg-background hover:border-accent p-6 transition-all hover:-translate-y-0.5"
         >
-          <span className="grid size-10 place-items-center rounded-full bg-[#f9ded7] text-[#c55f4d]">
+          <span className="bg-clay-soft text-accent grid size-10 place-items-center rounded-full">
             <CalendarDays size={19} aria-hidden="true" />
           </span>
           <p className="mt-5 font-serif text-3xl">{activeBookings.length}</p>
@@ -143,9 +143,9 @@ export default async function CustomerDashboard() {
         </Link>
         <Link
           href="/customer/addresses"
-          className="border-border bg-background hover:border-primary rounded-2xl border p-6 shadow-[0_8px_24px_rgba(24,58,60,0.05)] transition-all hover:-translate-y-0.5"
+          className="rg-card bg-background hover:border-primary p-6 transition-all hover:-translate-y-0.5"
         >
-          <span className="text-primary grid size-10 place-items-center rounded-full bg-[#d9efeb]">
+          <span className="text-primary bg-sage-soft grid size-10 place-items-center rounded-full">
             <MapPin size={19} aria-hidden="true" />
           </span>
           <p className="mt-5 font-serif text-3xl">{addresses.length}</p>
@@ -153,9 +153,9 @@ export default async function CustomerDashboard() {
         </Link>
         <Link
           href="/customer/bookings"
-          className="border-border bg-background hover:border-saffron rounded-2xl border p-6 shadow-[0_8px_24px_rgba(24,58,60,0.05)] transition-all hover:-translate-y-0.5"
+          className="rg-card bg-background hover:border-saffron p-6 transition-all hover:-translate-y-0.5"
         >
-          <span className="text-primary grid size-10 place-items-center rounded-full bg-[#d8eeec]">
+          <span className="text-primary bg-sage-soft grid size-10 place-items-center rounded-full">
             <ChefHat size={19} aria-hidden="true" />
           </span>
           <p className="mt-5 font-serif text-3xl">{upcoming.length}</p>
@@ -165,7 +165,7 @@ export default async function CustomerDashboard() {
 
       <div className="mt-8 grid gap-5 lg:grid-cols-[1.25fr_0.75fr]">
         <section
-          className="border-border bg-background rounded-2xl border p-6 shadow-[0_8px_28px_rgba(24,58,60,0.045)] sm:p-7"
+          className="rg-card bg-background p-6 sm:p-7"
           aria-labelledby="next-visit-heading"
         >
           <div className="flex items-center justify-between gap-4">
@@ -227,7 +227,7 @@ export default async function CustomerDashboard() {
         </section>
 
         <section
-          className="border-border rounded-2xl border bg-[linear-gradient(145deg,#fff9f5_0%,#fbe6df_100%)] p-6 shadow-[0_8px_28px_rgba(24,58,60,0.045)] sm:p-7"
+          className="rg-card bg-[linear-gradient(145deg,var(--background)_0%,var(--peach-soft)_100%)] p-6 sm:p-7"
           aria-labelledby="service-address-heading"
         >
           <div className="flex items-center justify-between gap-4">
@@ -279,7 +279,7 @@ export default async function CustomerDashboard() {
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Link
             href="/customer/menu"
-            className="border-border bg-background hover:border-primary hover:bg-sage-soft/25 group flex items-center gap-4 rounded-2xl border p-5 shadow-[0_5px_18px_rgba(24,58,60,0.04)] transition-all hover:-translate-y-0.5"
+            className="rg-card bg-background group hover:border-primary hover:bg-sage-soft/25 flex items-center gap-4 p-5 transition-all hover:-translate-y-0.5"
           >
             <span className="bg-muted text-primary grid size-12 place-items-center rounded-full">
               <ShoppingBasket size={21} aria-hidden="true" />
@@ -298,7 +298,7 @@ export default async function CustomerDashboard() {
           </Link>
           <Link
             href="/customer/bookings"
-            className="border-border bg-background hover:border-accent hover:bg-peach-soft/20 group flex items-center gap-4 rounded-2xl border p-5 shadow-[0_5px_18px_rgba(24,58,60,0.04)] transition-all hover:-translate-y-0.5"
+            className="rg-card bg-background group hover:border-accent hover:bg-peach-soft/20 flex items-center gap-4 p-5 transition-all hover:-translate-y-0.5"
           >
             <span className="bg-muted text-primary grid size-12 place-items-center rounded-full">
               <Utensils size={21} aria-hidden="true" />

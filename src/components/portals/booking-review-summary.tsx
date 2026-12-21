@@ -10,6 +10,7 @@ import {
 import type { CustomerAddress } from "@/lib/database/customer-addresses";
 import { formatIndianRupees, type ServicePricingPlan } from "@/lib/pricing";
 import {
+  getBookingDurationMinutes,
   weeklyScheduleOptions,
   type BookingFrequency,
   type BookingMenuItemSnapshot,
@@ -63,6 +64,7 @@ export function BookingReviewSummary({
   const selectedWeeklySchedule = weeklyScheduleOptions.find(
     ({ value }) => value === weeklySchedule,
   );
+  const durationMinutes = getBookingDurationMinutes(partySize);
   const timing =
     frequency === "one_time"
       ? formatDate(serviceDate)
@@ -136,7 +138,9 @@ export function BookingReviewSummary({
             {partySize} {partySize === 1 ? "person" : "people"}
           </p>
           <p className="text-muted-foreground mt-1 text-sm">
-            Cooking duration is based on your group size.
+            {durationMinutes === null
+              ? "Cooking duration is based on your group size."
+              : `Cooking duration: ${durationMinutes} minutes.`}
           </p>
         </div>
       </div>

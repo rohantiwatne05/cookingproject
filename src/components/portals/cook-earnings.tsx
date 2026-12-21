@@ -6,29 +6,32 @@ import {
 } from "@/lib/cook-earnings";
 import { requireCookSession } from "@/lib/supabase/cook-session";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getServiceBasePrices } from "@/lib/service-pricing-settings";
 
 export async function CookEarnings() {
   const { supabase, userId } = await requireCookSession();
   const admin = createAdminClient();
-  const [settingsResult, bookingsResult, payoutsResult] = await Promise.all([
-    admin
-      .from("platform_settings")
-      .select("numeric_value")
-      .eq("key", "cook_payout_percentage")
-      .single(),
-    supabase
-      .from("customer_bookings")
-      .select(
-        "id, customer_id, address_id, cook_id, cook_name, cuisine, party_size, schedule_type, recurrence_frequency, service_date, subscription_start_date, weekdays, start_time, end_time, assignment_mode, selected_items, status, created_at",
-      )
-      .eq("cook_id", userId)
-      .eq("status", "confirmed"),
-    supabase
-      .from("cook_payouts")
-      .select("id, amount, period_label, reference_note, paid_at")
-      .eq("cook_id", userId)
-      .order("paid_at", { ascending: false }),
-  ]);
+  const [settingsResult, bookingsResult, payoutsResult, basePrices] =
+    await Promise.all([
+      admin
+        .from("platform_settings")
+        .select("numeric_value")
+        .eq("key", "cook_payout_percentage")
+        .single(),
+      supabase
+        .from("customer_bookings")
+        .select(
+          "id, customer_id, address_id, cook_id, cook_name, cuisine, party_size, schedule_type, recurrence_frequency, service_date, subscription_start_date, weekdays, start_time, end_time, assignment_mode, selected_items, status, created_at",
+        )
+        .eq("cook_id", userId)
+        .eq("status", "confirmed"),
+      supabase
+        .from("cook_payouts")
+        .select("id, amount, period_label, reference_note, paid_at")
+        .eq("cook_id", userId)
+        .order("paid_at", { ascending: false }),
+      getServiceBasePrices(admin),
+    ]);
 
   if (settingsResult.error) {
     throw new Error("Unable to load the cook payout setting.", {
@@ -49,6 +52,8 @@ export async function CookEarnings() {
   const earnings = calculateCookEarnings(
     bookingsResult.data ?? [],
     Number(settingsResult.data.numeric_value),
+    new Date(),
+    basePrices,
   );
 
   return (

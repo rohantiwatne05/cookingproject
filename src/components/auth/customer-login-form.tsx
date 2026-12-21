@@ -10,8 +10,7 @@ import {
 import { PhoneOtpFlow } from "@/components/auth/phone-otp-flow";
 
 const initialState: CustomerLoginState = {};
-const inputClassName =
-  "border-border bg-background focus:border-primary focus-visible:outline-primary/30 mt-2 min-h-12 w-full rounded-xl border px-4 py-3 text-base outline-none focus-visible:outline-2";
+const inputClassName = "rg-field mt-2";
 
 function LegacyCustomerLogin() {
   const [state, action, pending] = useActionState(signInCustomer, initialState);
@@ -61,7 +60,7 @@ function LegacyCustomerLogin() {
       <button
         type="submit"
         disabled={pending}
-        className="bg-primary text-on-primary hover:bg-foreground focus-visible:outline-primary/50 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-6 py-4 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-70"
+        className="rg-action rg-action--primary w-full"
       >
         {pending ? (
           <>
@@ -88,7 +87,7 @@ export function CustomerLoginForm() {
 
   return (
     <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
-      <section>
+      <section className="rg-surface p-6 sm:p-10">
         <h1 className="max-w-xl font-serif text-4xl leading-tight text-balance sm:text-5xl">
           Welcome back to RasoiGo.
         </h1>
@@ -124,17 +123,23 @@ export function CustomerLoginForm() {
         </p>
       </section>
 
-      <aside className="bg-primary text-on-primary rounded-[2rem] p-7 sm:p-10 lg:p-12">
-        <span className="bg-background/15 grid size-12 place-items-center rounded-2xl">
-          <LockKeyhole size={22} aria-hidden="true" />
-        </span>
-        <h2 className="mt-7 max-w-md font-serif text-3xl leading-tight sm:text-4xl">
-          Your home. Your kitchen. Your cook.
-        </h2>
-        <p className="text-on-primary-soft mt-5 leading-relaxed">
-          Browse familiar dishes, choose one-time or weekly cooking, then select
-          an available cook or ask RasoiGo to assign one.
-        </p>
+      <aside className="bg-primary text-on-primary relative isolate overflow-hidden rounded-[2rem] bg-[linear-gradient(135deg,var(--primary-deep)_0%,var(--primary)_100%)] p-7 shadow-[0_24px_70px_rgba(87,58,82,0.18)] sm:p-10 lg:p-12">
+        <span
+          className="pointer-events-none absolute -top-20 -right-20 size-56 rounded-full border border-white/10"
+          aria-hidden="true"
+        />
+        <div className="relative z-10">
+          <span className="bg-background/15 grid size-12 place-items-center rounded-2xl">
+            <LockKeyhole size={22} aria-hidden="true" />
+          </span>
+          <h2 className="mt-7 max-w-md font-serif text-3xl leading-tight sm:text-4xl">
+            Your home. Your kitchen. Your cook.
+          </h2>
+          <p className="text-on-primary-soft mt-5 leading-relaxed">
+            Browse familiar dishes, choose one-time or weekly cooking, then
+            select an available cook or ask RasoiGo to assign one.
+          </p>
+        </div>
       </aside>
     </div>
   );

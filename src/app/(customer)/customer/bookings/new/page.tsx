@@ -5,6 +5,7 @@ import { CustomerBookingForm } from "@/components/portals/customer-booking-form"
 import { PortalShell } from "@/components/portals/portal-shell";
 import { listCustomerAddresses } from "@/lib/database/customer-addresses";
 import { listFoodCatalogue } from "@/lib/database/catalogue";
+import { getServiceBasePrices } from "@/lib/service-pricing-settings";
 import { requireCustomerSession } from "@/lib/supabase/customer-session";
 import {
   customerBookingMenuSelectionSchema,
@@ -43,9 +44,10 @@ export default async function NewCustomerBookingPage({
 
   const menuSelection = selectionResult.data;
   const { supabase, userId } = await requireCustomerSession();
-  const [addressesResult, meals] = await Promise.all([
+  const [addressesResult, meals, basePrices] = await Promise.all([
     listCustomerAddresses(supabase, userId),
     listFoodCatalogue(supabase),
+    getServiceBasePrices(),
   ]);
 
   if (addressesResult.error) {
@@ -117,6 +119,7 @@ export default async function NewCustomerBookingPage({
         </p>
         <CustomerBookingForm
           addresses={addressesResult.data ?? []}
+          basePrices={basePrices}
           initialScheduleType={parsedParams.data.scheduleType ?? "one_time"}
           meals={meals}
           selectedDishIds={menuSelection.dishIds}

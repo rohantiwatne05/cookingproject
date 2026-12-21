@@ -12,10 +12,7 @@ export function AdminRecordPayout({
   const [state, action, pending] = useActionState(recordCookPayout, {});
 
   return (
-    <form
-      action={action}
-      className="border-border bg-card mt-6 max-w-xl space-y-5 rounded-2xl border p-6"
-    >
+    <form action={action} className="rg-card mt-6 max-w-xl space-y-5 p-6">
       <span className="bg-sage-soft text-primary grid size-11 place-items-center rounded-full">
         <IndianRupee size={21} aria-hidden="true" />
       </span>
@@ -41,7 +38,7 @@ export function AdminRecordPayout({
           id="payout-cook"
           name="cookId"
           required
-          className="border-border bg-background mt-2 min-h-12 w-full rounded-xl border px-4"
+          className="rg-field mt-2"
         >
           <option value="">Choose a cook</option>
           {cooks.map((cook) => (
@@ -63,7 +60,7 @@ export function AdminRecordPayout({
             min={0}
             step="0.01"
             required
-            className="border-border bg-background mt-2 min-h-12 w-full rounded-xl border px-4"
+            className="rg-field mt-2"
           />
         </div>
         <div>
@@ -75,7 +72,7 @@ export function AdminRecordPayout({
             name="periodLabel"
             required
             placeholder="1–15 Dec 2026"
-            className="border-border bg-background mt-2 min-h-12 w-full rounded-xl border px-4"
+            className="rg-field mt-2"
           />
         </div>
       </div>
@@ -88,13 +85,13 @@ export function AdminRecordPayout({
           name="referenceNote"
           rows={3}
           maxLength={500}
-          className="border-border bg-background mt-2 w-full rounded-xl border px-4 py-3"
+          className="rg-field mt-2"
         />
       </div>
       <button
         type="submit"
         disabled={pending}
-        className="bg-primary text-primary-foreground inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-3 font-bold disabled:opacity-60"
+        className="rg-action rg-action--primary disabled:opacity-60"
       >
         {pending && <LoaderCircle className="animate-spin" size={17} />}
         {pending ? "Recording…" : "Record payout"}

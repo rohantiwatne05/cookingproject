@@ -1,7 +1,15 @@
 import type { CustomerBooking } from "@/lib/database/customer-bookings";
 import { formatIndianRupees, getBookingPricing } from "@/lib/pricing";
 import { getMonthlyVisitDates } from "@/lib/booking-recurrence";
-import type { BookingFrequency } from "@/lib/validation/customer-booking";
+import { getCustomerBookingPartySizeForAvailability } from "@/lib/customer-booking-management";
+import {
+  defaultServiceBasePrices,
+  type ServiceBasePrices,
+} from "@/lib/pricing";
+import {
+  getBookingDurationMinutes,
+  type BookingFrequency,
+} from "@/lib/validation/customer-booking";
 
 const INDIA_OFFSET_MINUTES = 5 * 60 + 30;
 const DAY_MS = 86_400_000;
@@ -77,10 +85,23 @@ function recurringCompletionDates(
   return dates;
 }
 
+function getPricingForBooking(
+  booking: CustomerBooking,
+  frequency: BookingFrequency,
+  basePrices: ServiceBasePrices,
+) {
+  const partySize = getCustomerBookingPartySizeForAvailability(booking);
+  const durationMinutes =
+    partySize === null ? null : getBookingDurationMinutes(partySize);
+
+  return getBookingPricing(frequency, durationMinutes ?? 60, basePrices);
+}
+
 export function calculateCookEarnings(
   bookings: CustomerBooking[],
   payoutPercentage: number,
   asOf = new Date(),
+  basePrices: ServiceBasePrices = defaultServiceBasePrices,
 ): CookEarningsSummary {
   const entries: CookEarningEntry[] = [];
 
@@ -94,7 +115,7 @@ export function calculateCookEarnings(
             (booking.recurrence_frequency === null && booking.weekdays === null)
           ? "monthly"
           : "weekly";
-    const pricing = getBookingPricing(frequency);
+    const pricing = getPricingForBooking(booking, frequency, basePrices);
 
     if (frequency === "one_time") {
       if (
@@ -147,7 +168,7 @@ export function calculateCookEarnings(
                 booking.weekdays === null)
             ? "monthly"
             : "weekly";
-      const pricing = getBookingPricing(frequency);
+      const pricing = getPricingForBooking(booking, frequency, basePrices);
       if (frequency === "one_time") {
         if (
           booking.service_date &&
