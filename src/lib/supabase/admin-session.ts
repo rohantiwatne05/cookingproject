@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isAdminPhone } from "@/lib/validation/admin-phone";
@@ -18,6 +19,8 @@ export function isAdminEmail(email: string | null | undefined) {
 export async function requireAdminSession() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
+
+  if (isAuthSessionMissingError(error)) redirect("/admin/login");
 
   if (error) {
     if (

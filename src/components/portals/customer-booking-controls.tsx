@@ -15,16 +15,6 @@ import {
   type CustomerBookingScheduleChange,
 } from "@/lib/validation/customer-booking";
 
-const weekdays = [
-  { value: 1, label: "Monday" },
-  { value: 2, label: "Tuesday" },
-  { value: 3, label: "Wednesday" },
-  { value: 4, label: "Thursday" },
-  { value: 5, label: "Friday" },
-  { value: 6, label: "Saturday" },
-  { value: 7, label: "Sunday" },
-];
-
 type AssignmentMode = "keep" | "choose" | "auto";
 
 export function CustomerBookingControls({
@@ -43,9 +33,6 @@ export function CustomerBookingControls({
   const [subscriptionStartDate, setSubscriptionStartDate] = useState(
     booking.subscription_start_date ?? "",
   );
-  const [selectedWeekdays, setSelectedWeekdays] = useState(
-    booking.weekdays ?? [],
-  );
   const [availableCooks, setAvailableCooks] = useState<
     AvailableCookOption[] | null
   >(null);
@@ -60,7 +47,6 @@ export function CustomerBookingControls({
         scheduleType: "one_time",
         serviceDate,
         subscriptionStartDate: null,
-        weekdays: [],
         startTime,
       };
     }
@@ -69,7 +55,6 @@ export function CustomerBookingControls({
       scheduleType: "recurring",
       serviceDate: null,
       subscriptionStartDate,
-      weekdays: selectedWeekdays,
       startTime,
     };
   }
@@ -256,9 +241,11 @@ export function CustomerBookingControls({
           className="bg-muted mt-4 rounded-xl p-4 sm:p-5"
         >
           <p className="text-muted-foreground text-sm">
-            {booking.schedule_type === "recurring"
-              ? "This changes the whole weekly series."
-              : "Choose a new date and start time."}{" "}
+            {booking.recurrence_frequency === "monthly"
+              ? "This changes the start date and time for the whole monthly series. Visits keep the same calendar date each month."
+              : booking.schedule_type === "recurring"
+                ? "This changes the start date and time for the whole weekly series. Its frequency and days stay the same."
+                : "Choose a new date and start time."}{" "}
             Your current cook will stay assigned if available.
           </p>
 
@@ -281,11 +268,11 @@ export function CustomerBookingControls({
                     setServiceDate(event.target.value);
                   }}
                   required
-                  className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+                  className="rg-field mt-2"
                 />
               </div>
             ) : (
-              <div className="space-y-4">
+              <div>
                 <div>
                   <label
                     htmlFor={`reschedule-start-date-${booking.id}`}
@@ -303,37 +290,9 @@ export function CustomerBookingControls({
                       setSubscriptionStartDate(event.target.value);
                     }}
                     required
-                    className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+                    className="rg-field mt-2"
                   />
                 </div>
-                <fieldset>
-                  <legend className="text-sm font-semibold">
-                    New weekly days
-                  </legend>
-                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {weekdays.map((day) => (
-                      <label
-                        key={day.value}
-                        className="border-border bg-background flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selectedWeekdays.includes(day.value)}
-                          onChange={() => {
-                            invalidateAvailability();
-                            setSelectedWeekdays((current) =>
-                              current.includes(day.value)
-                                ? current.filter((value) => value !== day.value)
-                                : [...current, day.value].sort((a, b) => a - b),
-                            );
-                          }}
-                          className="accent-primary"
-                        />
-                        {day.label}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
               </div>
             )}
 
@@ -353,14 +312,14 @@ export function CustomerBookingControls({
                   setStartTime(event.target.value);
                 }}
                 required
-                className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+                className="rg-field mt-2"
               />
             </div>
 
             <button
               type="submit"
               disabled={isPending}
-              className="bg-primary text-on-primary rounded-full px-5 py-3 text-sm font-bold disabled:opacity-60"
+              className="rg-action rg-action--primary text-sm disabled:opacity-60"
             >
               {isPending ? "Please wait…" : "Check availability"}
             </button>
@@ -414,7 +373,7 @@ export function CustomerBookingControls({
                           value={cookId}
                           onChange={(event) => setCookId(event.target.value)}
                           required
-                          className="border-border bg-background ml-7 block w-[calc(100%-1.75rem)] rounded-xl border px-4 py-3"
+                          className="rg-field ml-7 w-[calc(100%-1.75rem)]"
                         >
                           <option value="" disabled>
                             Select a cook
@@ -452,7 +411,7 @@ export function CustomerBookingControls({
                       (assignmentMode === "keep" && !currentCookAvailable) ||
                       (assignmentMode === "choose" && !cookId)
                     }
-                    className="bg-primary text-on-primary mt-4 rounded-full px-5 py-3 text-sm font-bold disabled:opacity-60"
+                    className="rg-action rg-action--primary mt-4 text-sm disabled:opacity-60"
                   >
                     {isPending ? "Updating booking…" : "Confirm reschedule"}
                   </button>

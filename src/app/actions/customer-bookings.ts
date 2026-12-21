@@ -18,9 +18,11 @@ import {
   getCustomerBookingPartySizeForAvailability,
   isCustomerBookingChangeAllowed,
 } from "@/lib/customer-booking-management";
+import { getBookingEndTime } from "@/lib/validation/customer-booking";
 import { requireCustomerSession } from "@/lib/supabase/customer-session";
 import type { Database } from "@/types/database";
 import {
+  type BookingScheduleRequest,
   customerBookingMenuSelectionSchema,
   customerBookingRequestSchema,
   customerBookingScheduleChangeSchema,
@@ -171,7 +173,7 @@ async function loadEditableBooking(
 function getRescheduleRequest(
   booking: CustomerBookingForManagement,
   schedule: z.infer<typeof customerBookingScheduleChangeSchema>,
-) {
+): { request: BookingScheduleRequest } | { error: string } {
   if (schedule.scheduleType !== booking.schedule_type) {
     return { error: "Keep the existing booking type when rescheduling." };
   }
@@ -184,21 +186,56 @@ function getRescheduleRequest(
     };
   }
 
-  const parsed = customerBookingRequestSchema.safeParse({
-    addressId: booking.address_id,
-    partySize,
-    ...schedule,
-  });
-
-  if (!parsed.success) {
+  const frequency =
+    schedule.scheduleType === "one_time"
+      ? "one_time"
+      : booking.recurrence_frequency;
+  if (
+    frequency !== "one_time" &&
+    frequency !== "weekly" &&
+    frequency !== "monthly"
+  ) {
     return {
       error:
-        parsed.error.issues[0]?.message ??
-        "Check the new date, days, and time.",
+        "We couldn't determine this booking's frequency. Please contact support.",
+    };
+  }
+  if (
+    (schedule.scheduleType === "one_time" && frequency !== "one_time") ||
+    (schedule.scheduleType === "recurring" && frequency === "one_time")
+  ) {
+    return {
+      error: "This booking's schedule needs support before it can be changed.",
+    };
+  }
+  const weekdays = frequency === "weekly" ? (booking.weekdays ?? null) : null;
+  if (
+    (frequency === "weekly" && !weekdays?.length) ||
+    (frequency === "monthly" && booking.weekdays !== null)
+  ) {
+    return {
+      error: "This booking's schedule needs support before it can be changed.",
+    };
+  }
+  if (getBookingEndTime(schedule.startTime, partySize) === null) {
+    return {
+      error:
+        "Choose a start time that leaves enough time for this group before midnight.",
     };
   }
 
-  return { request: parsed.data };
+  return {
+    request: {
+      addressId: booking.address_id,
+      partySize,
+      frequency,
+      scheduleType: schedule.scheduleType,
+      serviceDate: schedule.serviceDate,
+      subscriptionStartDate: schedule.subscriptionStartDate,
+      weekdays,
+      startTime: schedule.startTime,
+    },
+  };
 }
 
 function getBookingChangeError(error: { message: string }) {

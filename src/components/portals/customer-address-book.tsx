@@ -342,7 +342,7 @@ function AddressForm({ address }: { address?: CustomerAddress }) {
                 pattern={field.name === "postalCode" ? "[0-9]{6}" : undefined}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? `${fieldId}-error` : undefined}
-                className="border-border bg-background focus:border-primary focus-visible:outline-primary/30 mt-2 w-full rounded-xl border px-4 py-3 text-base transition-colors outline-none focus-visible:outline-2"
+                className="rg-field mt-2 text-sm"
                 onChange={(event) =>
                   setValues((current) => ({
                     ...current,
@@ -371,7 +371,7 @@ function AddressForm({ address }: { address?: CustomerAddress }) {
       <button
         type="submit"
         disabled={pending}
-        className="bg-primary text-on-primary hover:bg-foreground focus-visible:outline-primary/50 inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-70"
+        className="rg-action rg-action--primary"
       >
         {pending ? (
           <>

@@ -221,6 +221,7 @@ export type Database = {
           cuisine: string | null;
           party_size: number | null;
           schedule_type: string;
+          recurrence_frequency: string | null;
           service_date: string | null;
           subscription_start_date: string | null;
           weekdays: number[] | null;
@@ -240,6 +241,7 @@ export type Database = {
           cuisine: string | null;
           party_size?: number | null;
           schedule_type: string;
+          recurrence_frequency?: string | null;
           service_date?: string | null;
           subscription_start_date?: string | null;
           weekdays?: number[] | null;
@@ -259,6 +261,7 @@ export type Database = {
           cuisine?: string | null;
           party_size?: number | null;
           schedule_type?: string;
+          recurrence_frequency?: string | null;
           service_date?: string | null;
           subscription_start_date?: string | null;
           weekdays?: number[] | null;
@@ -399,6 +402,75 @@ export type Database = {
           description?: string;
           updated_at?: string;
           updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      cook_support_requests: {
+        Row: {
+          id: string;
+          cook_id: string;
+          booking_id: string | null;
+          category: string;
+          message: string;
+          status: string;
+          admin_note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          cook_id?: string;
+          booking_id?: string | null;
+          category: string;
+          message: string;
+          status?: string;
+          admin_note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          cook_id?: string;
+          booking_id?: string | null;
+          category?: string;
+          message?: string;
+          status?: string;
+          admin_note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      cook_payouts: {
+        Row: {
+          id: string;
+          cook_id: string;
+          amount: number;
+          period_label: string;
+          reference_note: string | null;
+          paid_at: string;
+          recorded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          cook_id: string;
+          amount: number;
+          period_label: string;
+          reference_note?: string | null;
+          paid_at?: string;
+          recorded_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          cook_id?: string;
+          amount?: number;
+          period_label?: string;
+          reference_note?: string | null;
+          paid_at?: string;
+          recorded_by?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -551,6 +623,30 @@ export type Database = {
       update_cook_payout_percentage: {
         Args: { p_percentage: number; p_updated_by: string };
         Returns: number;
+      };
+      update_cook_profile: {
+        Args: {
+          p_full_name: string;
+          p_experience_years: number | null;
+          p_bio: string | null;
+        };
+        Returns: undefined;
+      };
+      update_cook_skills: {
+        Args: {
+          p_supported_cuisines: string[];
+          p_can_cook_non_veg: boolean;
+        };
+        Returns: undefined;
+      };
+      update_cook_availability: {
+        Args: {
+          p_service_postal_codes: string[];
+          p_available_weekdays: number[];
+          p_available_from: string;
+          p_available_to: string;
+        };
+        Returns: undefined;
       };
     };
     Enums: Record<string, never>;

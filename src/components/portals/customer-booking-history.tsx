@@ -27,7 +27,8 @@ export async function CustomerBookingHistory() {
     <PortalShell kind="customer" section="booking-history">
       <p className="text-muted-foreground mt-8 max-w-2xl leading-relaxed">
         Completed one-time visits and cancelled bookings are kept here. Active
-        visits remain in Bookings, while weekly plans appear in Subscriptions.
+        visits remain in Bookings, while recurring plans appear in
+        Subscriptions.
       </p>
 
       {history.length === 0 ? (
@@ -49,7 +50,9 @@ export async function CustomerBookingHistory() {
                 <p className="text-muted-foreground mt-2 flex items-center gap-2 text-sm">
                   <CalendarDays size={15} aria-hidden="true" />
                   {booking.schedule_type === "recurring"
-                    ? "Weekly subscription"
+                    ? booking.recurrence_frequency === "monthly"
+                      ? "Monthly subscription"
+                      : "Weekly subscription"
                     : booking.service_date}
                   {" · "}
                   {booking.start_time.slice(0, 5)} IST

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 
 const links = [
   { label: "How it works", href: "/how-it-works" },
@@ -28,54 +28,59 @@ export function SiteHeader() {
   }, [isOpen]);
 
   return (
-    <header className="border-border/70 bg-background/95 relative z-20 border-b">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-8">
+    <header className="relative z-40 px-3 pt-3 sm:px-5">
+      <div className="border-border/80 bg-card/90 mx-auto flex max-w-[1320px] items-center justify-between rounded-full border px-3 py-2 shadow-[0_12px_36px_rgba(46,40,42,0.07)] backdrop-blur-xl md:px-5">
         <Link
           href="/"
-          className="flex items-center gap-2"
+          className="flex shrink-0 items-center gap-2.5"
           aria-label="RasoiGo home"
         >
-          <span className="bg-primary text-on-primary grid size-10 place-items-center rounded-full text-sm font-bold">
+          <span className="bg-primary text-on-primary grid size-10 place-items-center rounded-full text-sm font-extrabold shadow-sm">
             R
           </span>
-          <span className="text-xl font-extrabold tracking-tight">
+          <span className="text-xl font-extrabold tracking-[-0.06em]">
             rasoi<span className="text-accent">go</span>
           </span>
         </Link>
 
         <nav
           aria-label="Main navigation"
-          className="hidden items-center gap-8 lg:flex"
+          className="hidden items-center gap-1 xl:flex"
         >
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="text-muted-foreground hover:text-foreground text-sm font-semibold transition-colors"
+              className="text-muted-foreground hover:bg-muted/70 hover:text-foreground rounded-full px-3 py-2 text-sm font-semibold transition-colors"
             >
               {link.label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden shrink-0 items-center gap-2 xl:flex">
           <Link
             href="/login"
-            className="hover:bg-muted rounded-full px-4 py-2 text-sm font-semibold transition-colors"
+            className="hover:bg-muted/70 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors"
           >
             Log in
           </Link>
           <Link
             href="/register"
-            className="bg-primary text-on-primary hover:bg-foreground rounded-full px-5 py-3 text-sm font-bold transition-colors"
+            className="bg-primary text-on-primary group hover:bg-primary-deep inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-bold shadow-sm transition-all hover:-translate-y-0.5"
           >
             Find your cook
+            <ArrowRight
+              size={15}
+              aria-hidden="true"
+              className="transition-transform group-hover:translate-x-0.5"
+            />
           </Link>
         </div>
 
         <button
           type="button"
-          className="border-border grid size-11 place-items-center rounded-full border lg:hidden"
+          className="border-border hover:bg-muted/70 grid size-11 place-items-center rounded-full border transition-colors xl:hidden"
           aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={isOpen}
           aria-controls="mobile-navigation"
@@ -89,14 +94,14 @@ export function SiteHeader() {
         <nav
           id="mobile-navigation"
           aria-label="Mobile navigation"
-          className="border-border bg-background absolute inset-x-0 top-full flex flex-col gap-1 border-b px-5 pt-2 pb-5 shadow-lg lg:hidden"
+          className="border-border bg-card absolute inset-x-3 top-full mt-2 flex flex-col gap-1 rounded-3xl border p-3 shadow-[0_24px_60px_rgba(46,40,42,0.14)] xl:hidden"
         >
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               onClick={() => setIsOpen(false)}
-              className="hover:bg-muted rounded-xl px-3 py-3 font-semibold"
+              className="hover:bg-muted/70 rounded-2xl px-4 py-3 font-semibold transition-colors"
             >
               {link.label}
             </Link>
@@ -104,16 +109,16 @@ export function SiteHeader() {
           <Link
             href="/login"
             onClick={() => setIsOpen(false)}
-            className="hover:bg-muted rounded-xl px-3 py-3 font-semibold"
+            className="hover:bg-muted/70 rounded-2xl px-4 py-3 font-semibold transition-colors"
           >
             Log in
           </Link>
           <Link
             href="/register"
             onClick={() => setIsOpen(false)}
-            className="bg-primary text-on-primary mt-2 rounded-full px-5 py-3 text-center font-bold"
+            className="bg-primary text-on-primary mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 py-3 text-center font-bold"
           >
-            Find your cook
+            Find your cook <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </nav>
       )}

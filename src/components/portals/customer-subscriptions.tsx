@@ -35,7 +35,7 @@ export async function CustomerSubscriptions() {
   return (
     <PortalShell kind="customer" section="subscriptions">
       <p className="text-muted-foreground mt-8 max-w-2xl leading-relaxed">
-        A compact overview of your weekly cooking arrangements. Open Bookings to
+        A compact overview of your recurring cooking visits. Open Bookings to
         change timing, cook, address, or cancel a plan.
       </p>
 
@@ -43,8 +43,8 @@ export async function CustomerSubscriptions() {
         <div className="border-border bg-background mt-8 rounded-2xl border border-dashed p-6">
           <p className="font-serif text-2xl">No active subscriptions</p>
           <p className="text-muted-foreground mt-2 max-w-xl leading-relaxed">
-            Choose dishes from the menu and select Recurring weekly during
-            scheduling.
+            Choose dishes from the menu and select a weekly or monthly visit
+            during scheduling.
           </p>
           <Link
             href="/customer/menu"
@@ -64,7 +64,9 @@ export async function CustomerSubscriptions() {
               >
                 <div className="min-w-0">
                   <p className="text-accent text-xs font-bold tracking-wider uppercase">
-                    Weekly subscription
+                    {subscription.recurrence_frequency === "monthly"
+                      ? "Monthly subscription"
+                      : "Weekly subscription"}
                   </p>
                   <p className="mt-2 flex items-center gap-2 font-semibold">
                     <ChefHat size={17} aria-hidden="true" />
@@ -72,9 +74,11 @@ export async function CustomerSubscriptions() {
                   </p>
                   <p className="text-muted-foreground mt-2 flex items-center gap-2 text-sm">
                     <CalendarDays size={15} aria-hidden="true" />
-                    {(subscription.weekdays ?? [])
-                      .map((day) => weekdayNames[day])
-                      .join(", ")}
+                    {subscription.recurrence_frequency === "monthly"
+                      ? `Day ${subscription.subscription_start_date?.slice(-2) ?? "—"} each month · month-end if needed`
+                      : (subscription.weekdays ?? [])
+                          .map((day) => weekdayNames[day])
+                          .join(", ")}
                     {" · "}
                     {subscription.start_time.slice(0, 5)} IST
                   </p>

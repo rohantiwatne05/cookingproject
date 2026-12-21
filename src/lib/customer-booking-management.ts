@@ -9,6 +9,7 @@ export function isCustomerBookingChangeAllowed(
     CustomerBookingForManagement,
     | "status"
     | "schedule_type"
+    | "recurrence_frequency"
     | "service_date"
     | "subscription_start_date"
     | "weekdays"
