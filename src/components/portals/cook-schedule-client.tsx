@@ -136,7 +136,7 @@ export function CookScheduleClient({
 
           return (
             <li key={booking.id}>
-              <article className="border-border bg-card grid gap-6 rounded-2xl border p-5 shadow-[0_8px_28px_rgba(43,33,24,0.05)] sm:p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+              <article className="rg-card grid gap-6 p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
                 <div>
                   <p className="inline-flex items-center gap-2 font-semibold">
                     <span className="bg-sage-soft text-primary grid size-9 place-items-center rounded-full">
@@ -241,7 +241,7 @@ export function CookScheduleClient({
                 <div
                   className={`min-w-52 rounded-2xl px-5 py-4 md:text-right ${
                     isInProgress
-                      ? "bg-[#f3cec3] text-[#7d281a]"
+                      ? "bg-clay-soft text-accent"
                       : "bg-sage-soft/70"
                   }`}
                 >

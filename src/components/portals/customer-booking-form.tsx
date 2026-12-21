@@ -309,7 +309,7 @@ export function CustomerBookingForm({
       >
         <fieldset
           disabled={isPending}
-          className="space-y-7 disabled:opacity-70"
+          className="min-w-0 space-y-7 disabled:opacity-70"
         >
           <section
             aria-labelledby="booking-menu-heading"
@@ -376,7 +376,7 @@ export function CustomerBookingForm({
                 invalidateScheduleSearch();
                 setAddressId(event.target.value);
               }}
-              className="border-border bg-background focus:border-primary mt-2 w-full rounded-xl border px-4 py-3"
+              className="rg-field mt-2"
               required
             >
               {addresses.map((address) => (
@@ -445,7 +445,7 @@ export function CustomerBookingForm({
                   );
                 }}
                 required
-                className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+                className="rg-field mt-2"
               >
                 {weeklyScheduleOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -474,7 +474,7 @@ export function CustomerBookingForm({
                   setServiceDate(event.target.value);
                 }}
                 required
-                className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+                className="rg-field mt-2"
               />
             </div>
           ) : (
@@ -498,7 +498,7 @@ export function CustomerBookingForm({
                     setSubscriptionStartDate(event.target.value);
                   }}
                   required
-                  className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+                  className="rg-field mt-2"
                 />
                 <p className="text-muted-foreground mt-2 text-sm">
                   {frequency === "monthly"
@@ -540,7 +540,7 @@ export function CustomerBookingForm({
                 setStartTime(event.target.value);
               }}
               required
-              className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+              className="rg-field mt-2"
             />
           </div>
           <p className="text-muted-foreground -mt-4 text-sm">
@@ -571,7 +571,7 @@ export function CustomerBookingForm({
                   );
                 }}
                 required
-                className="border-border bg-background focus:border-primary mt-2 w-full rounded-xl border px-4 py-3"
+                className="rg-field mt-2"
               >
                 <option value="" disabled>
                   Select number of people
@@ -600,7 +600,7 @@ export function CustomerBookingForm({
           <button
             type="submit"
             disabled={isPending || (hasCookCandidates && partySize === null)}
-            className="bg-primary text-on-primary inline-flex items-center gap-2 rounded-full px-6 py-3 font-bold disabled:opacity-70"
+            className="rg-action rg-action--primary disabled:opacity-70"
           >
             {isPending
               ? "Checking cooks"
@@ -791,7 +791,7 @@ export function CustomerBookingForm({
                 isPending ||
                 (assignmentMode === "choose" && cookId.length === 0)
               }
-              className="bg-primary text-on-primary mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-70"
+              className="rg-action rg-action--primary mt-6 disabled:cursor-not-allowed"
             >
               Review booking
               <ChefHat size={18} aria-hidden="true" />

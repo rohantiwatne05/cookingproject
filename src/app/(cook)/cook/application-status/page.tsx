@@ -37,8 +37,8 @@ export default async function CookApplicationStatusPage() {
             application.status === "approved"
               ? "bg-sage-soft text-primary"
               : application.status === "rejected"
-                ? "bg-clay-soft text-[#c8401f]"
-                : "bg-sun-soft text-[#9b6500]"
+                ? "bg-clay-soft text-accent"
+                : "bg-sun-soft text-warning-foreground"
           }`}
         >
           {application.status === "approved" ? (

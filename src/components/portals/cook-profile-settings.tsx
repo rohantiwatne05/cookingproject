@@ -17,7 +17,7 @@ export function CookProfileSettings({ profile }: CookProfileSettingsProps) {
   return (
     <form
       action={action}
-      className="border-border bg-card mt-8 max-w-3xl space-y-5 rounded-2xl border p-5 sm:p-7"
+      className="rg-card mt-8 max-w-3xl space-y-5 p-5 sm:p-7"
     >
       <div className="flex items-start gap-4">
         <span className="bg-sage-soft text-primary grid size-11 shrink-0 place-items-center rounded-full">
@@ -56,7 +56,7 @@ export function CookProfileSettings({ profile }: CookProfileSettingsProps) {
           minLength={2}
           maxLength={100}
           autoComplete="name"
-          className="border-border bg-background focus:border-primary mt-2 min-h-12 w-full rounded-xl border px-4 py-3 outline-none"
+          className="rg-field mt-2"
         />
       </div>
 
@@ -73,7 +73,7 @@ export function CookProfileSettings({ profile }: CookProfileSettingsProps) {
           max={60}
           inputMode="numeric"
           defaultValue={profile.experience_years ?? ""}
-          className="border-border bg-background focus:border-primary mt-2 min-h-12 w-full rounded-xl border px-4 py-3 outline-none"
+          className="rg-field mt-2"
         />
       </div>
 
@@ -89,7 +89,7 @@ export function CookProfileSettings({ profile }: CookProfileSettingsProps) {
           maxLength={1000}
           defaultValue={profile.bio ?? ""}
           placeholder="Tell customers about your cooking experience and specialties."
-          className="border-border bg-background focus:border-primary mt-2 w-full resize-y rounded-xl border px-4 py-3 outline-none"
+          className="rg-field mt-2 resize-y"
         />
         <p className="text-muted-foreground mt-1 text-sm">
           Do not include your phone number, email, or home address.
@@ -99,7 +99,7 @@ export function CookProfileSettings({ profile }: CookProfileSettingsProps) {
       <button
         type="submit"
         disabled={pending}
-        className="bg-primary text-primary-foreground inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-3 font-bold disabled:opacity-60"
+        className="rg-action rg-action--primary disabled:opacity-60"
       >
         {pending ? (
           <LoaderCircle className="animate-spin" size={17} aria-hidden="true" />

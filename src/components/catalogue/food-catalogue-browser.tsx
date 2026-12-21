@@ -190,10 +190,10 @@ export function FoodCatalogueBrowser({
     const selected = selectedDishIds.has(dish.id);
     const placeholderColor =
       dish.dietary_type === "vegetarian"
-        ? "bg-[#e7ecdf]"
+        ? "bg-sage-soft"
         : dish.dietary_type === "egg"
-          ? "bg-[#f3ead7]"
-          : "bg-[#efe2d9]";
+          ? "bg-sun-soft"
+          : "bg-clay-soft";
 
     return (
       <li key={dish.id}>
@@ -208,7 +208,7 @@ export function FoodCatalogueBrowser({
             setSelectedDishIds(nextDishIds);
             onSelectionChange?.([...nextDishIds], [...selectedExtraIds]);
           }}
-          className={`group bg-card focus-visible:outline-primary flex h-full w-full flex-col overflow-hidden rounded-2xl text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
+          className={`group rg-card focus-visible:outline-primary flex h-full w-full flex-col overflow-hidden text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
             selected
               ? "ring-primary ring-offset-background ring-2 ring-offset-2"
               : "hover:bg-muted"
@@ -220,11 +220,12 @@ export function FoodCatalogueBrowser({
               viewMode === "gallery" ? "aspect-[16/10]" : "aspect-[4/3]"
             } ${placeholderColor}`}
           >
-            <span className="bg-background/80 text-primary grid size-16 place-items-center rounded-full">
-              <Utensils size={28} strokeWidth={1.6} />
-            </span>
-            <span className="bg-background/90 text-foreground absolute bottom-3 left-3 rounded-full px-2.5 py-1 text-xs font-medium">
-              Photo coming soon
+            <span
+              aria-hidden="true"
+              className="border-primary/10 bg-background/30 absolute size-20 rounded-full border sm:size-24"
+            />
+            <span className="bg-card/85 text-primary border-primary/15 relative grid size-14 place-items-center rounded-full border shadow-sm">
+              <Utensils size={24} strokeWidth={1.6} />
             </span>
             <span
               className={`absolute top-3 right-3 grid size-8 place-items-center rounded-full ${
@@ -290,7 +291,7 @@ export function FoodCatalogueBrowser({
               : "hover:bg-muted"
           }`}
         >
-          <span className="text-primary grid size-14 shrink-0 place-items-center rounded-xl bg-[#eee8dc]">
+          <span className="bg-muted text-primary grid size-14 shrink-0 place-items-center rounded-xl">
             <Plus size={22} aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
@@ -327,15 +328,15 @@ export function FoodCatalogueBrowser({
 
   return (
     <div
-      className={`mx-auto grid max-w-[1440px] grid-cols-[76px_minmax(0,1fr)] gap-3 px-3 sm:grid-cols-[112px_minmax(0,1fr)] sm:gap-6 sm:px-6 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-8 lg:px-8 ${
-        bookingActions ? "pb-32 sm:pb-28" : "pb-10"
+      className={`mx-auto w-full max-w-[1440px] min-w-0 ${
+        bookingActions ? "mt-8 pb-32 sm:pb-28" : "p-4 sm:p-6"
       }`}
     >
       <nav
         aria-label="Menu categories"
-        className="border-border sticky top-[76px] self-start border-r pr-2 sm:top-[88px] sm:pr-4"
+        className="border-border mb-5 min-w-0 border-b pb-3"
       >
-        <div className="flex flex-col gap-2 py-4 sm:gap-3">
+        <div className="flex min-w-0 gap-2 overflow-x-auto pb-1">
           {[
             { id: "all", name: "All" },
             ...meals.map((meal) => ({ id: meal.id, name: meal.name })),
@@ -348,31 +349,23 @@ export function FoodCatalogueBrowser({
                 type="button"
                 aria-pressed={active}
                 onClick={() => selectCategory(category.id)}
-                className={`focus-visible:outline-primary flex min-h-[78px] flex-col items-center justify-center gap-2 rounded-xl px-1 text-center text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-24 sm:text-sm ${
+                className={`focus-visible:outline-primary inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
                   active
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "border-primary bg-primary text-on-primary shadow-sm"
+                    : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
-                <span
-                  className={`grid size-10 place-items-center rounded-full sm:size-12 ${
-                    active
-                      ? "bg-background text-primary"
-                      : "bg-card text-muted-foreground"
-                  }`}
-                >
+                <span className="grid size-7 shrink-0 place-items-center">
                   {categoryIcon(category.id)}
                 </span>
-                <span className="max-w-full leading-tight">
-                  {category.name}
-                </span>
+                <span className="whitespace-nowrap">{category.name}</span>
               </button>
             );
           })}
         </div>
       </nav>
 
-      <section aria-label="Menu items" className="min-w-0 py-4 sm:py-6">
+      <section aria-label="Menu items" className="min-w-0">
         <div className="flex flex-col gap-4">
           <label className="border-border bg-card flex min-h-14 items-center gap-3 rounded-2xl border px-4 sm:px-5">
             <Search
