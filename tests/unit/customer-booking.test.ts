@@ -7,7 +7,12 @@ import {
   getBookingEndTime,
   getTodayInIndia,
   getFirstRecurringVisitDate,
+  weeklyScheduleOptions,
 } from "@/lib/validation/customer-booking";
+import {
+  getMonthlyVisitDate,
+  getMonthlyVisitDates,
+} from "@/lib/booking-recurrence";
 
 const commonFields = {
   addressId: "4af491a1-dcf1-4cba-9fc9-7f38a613a8f4",
@@ -20,33 +25,68 @@ describe("customerBookingRequestSchema", () => {
     expect(
       customerBookingRequestSchema.safeParse({
         ...commonFields,
-        scheduleType: "one_time",
+        frequency: "one_time",
         serviceDate: "2030-01-05",
         subscriptionStartDate: null,
-        weekdays: [],
+        weeklySchedule: null,
       }).success,
     ).toBe(true);
   });
 
-  it("accepts recurring bookings and rejects duplicate or missing weekdays", () => {
+  it("maps weekly presets to fixed weekdays and rejects a missing preset", () => {
     const request = {
       ...commonFields,
-      scheduleType: "recurring",
+      frequency: "weekly",
       serviceDate: null,
       subscriptionStartDate: "2030-01-01",
-      weekdays: [1, 3, 5],
+      weeklySchedule: "weekdays",
     };
-    expect(customerBookingRequestSchema.safeParse(request).success).toBe(true);
+    const weekdays = customerBookingRequestSchema.safeParse(request);
+    expect(weekdays.success).toBe(true);
+    if (weekdays.success) {
+      expect(weekdays.data.scheduleType).toBe("recurring");
+      expect(weekdays.data.weekdays).toEqual([1, 2, 3, 4, 5]);
+    }
+
+    const weekends = customerBookingRequestSchema.safeParse({
+      ...request,
+      weeklySchedule: "weekends",
+    });
+    expect(weekends.success).toBe(true);
+    if (weekends.success) {
+      expect(weekends.data.weekdays).toEqual([6, 7]);
+    }
+
     expect(
       customerBookingRequestSchema.safeParse({
         ...request,
-        weekdays: [1, 1],
+        weeklySchedule: null,
       }).success,
     ).toBe(false);
+    expect(weeklyScheduleOptions).toHaveLength(2);
+  });
+
+  it("accepts monthly bookings without weekly days", () => {
+    const monthly = customerBookingRequestSchema.safeParse({
+      ...commonFields,
+      frequency: "monthly",
+      serviceDate: null,
+      subscriptionStartDate: "2030-01-31",
+      weeklySchedule: null,
+    });
+    expect(monthly.success).toBe(true);
+    if (monthly.success) {
+      expect(monthly.data.scheduleType).toBe("recurring");
+      expect(monthly.data.weekdays).toBeNull();
+    }
+
     expect(
       customerBookingRequestSchema.safeParse({
-        ...request,
-        weekdays: [],
+        ...commonFields,
+        frequency: "monthly",
+        serviceDate: null,
+        subscriptionStartDate: "2030-01-31",
+        weeklySchedule: "weekends",
       }).success,
     ).toBe(false);
   });
@@ -54,10 +94,10 @@ describe("customerBookingRequestSchema", () => {
   it("rejects invalid dates, party sizes, and visits that pass midnight", () => {
     const request = {
       ...commonFields,
-      scheduleType: "one_time",
+      frequency: "one_time",
       serviceDate: "2030-01-05",
       subscriptionStartDate: null,
-      weekdays: [],
+      weeklySchedule: null,
     };
     expect(
       customerBookingRequestSchema.safeParse({
@@ -92,6 +132,17 @@ describe("booking duration", () => {
       "2030-01-02",
     );
     expect(getFirstRecurringVisitDate("2030-01-01", [])).toBeNull();
+  });
+
+  it("keeps the original monthly date anchor through short months", () => {
+    expect(getMonthlyVisitDate("2030-01-31", 1)).toBe("2030-02-28");
+    expect(getMonthlyVisitDate("2030-01-31", 2)).toBe("2030-03-31");
+    expect(getMonthlyVisitDate("2028-01-31", 1)).toBe("2028-02-29");
+    expect(getMonthlyVisitDates("2030-01-31", "2030-03-31")).toEqual([
+      "2030-01-31",
+      "2030-02-28",
+      "2030-03-31",
+    ]);
   });
 
   it("maps each supported party size to its agreed duration", () => {

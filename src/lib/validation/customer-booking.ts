@@ -1,7 +1,37 @@
 import { z } from "zod";
 
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
-const weekdaySchema = z.number().int().min(1).max(7);
+const weeklyScheduleWeekdays = {
+  weekdays: [1, 2, 3, 4, 5],
+  weekends: [6, 7],
+} as const;
+
+export const weeklyScheduleOptions = [
+  {
+    value: "weekdays",
+    label: "Weekdays (Monday – Friday)",
+    weekdays: weeklyScheduleWeekdays.weekdays,
+  },
+  {
+    value: "weekends",
+    label: "Weekends (Saturday – Sunday)",
+    weekdays: weeklyScheduleWeekdays.weekends,
+  },
+] as const;
+
+export type BookingFrequency = "one_time" | "weekly" | "monthly";
+
+export type BookingScheduleRequest = {
+  addressId: string;
+  partySize: number;
+  startTime: string;
+  frequency: BookingFrequency;
+  scheduleType: "one_time" | "recurring";
+  serviceDate: string | null;
+  subscriptionStartDate: string | null;
+  weekdays: number[] | null;
+};
+
 export const bookingPartySizeOptions = [
   { partySize: 1, durationMinutes: 60 },
   { partySize: 2, durationMinutes: 60 },
@@ -81,22 +111,46 @@ const scheduleFields = {
 };
 
 export const customerBookingRequestSchema = z
-  .discriminatedUnion("scheduleType", [
+  .discriminatedUnion("frequency", [
     z.object({
       ...scheduleFields,
-      scheduleType: z.literal("one_time"),
+      frequency: z.literal("one_time"),
       serviceDate: z.iso.date(),
       subscriptionStartDate: z.null(),
-      weekdays: z.array(weekdaySchema).length(0),
+      weeklySchedule: z.null(),
     }),
     z.object({
       ...scheduleFields,
-      scheduleType: z.literal("recurring"),
+      frequency: z.literal("weekly"),
       serviceDate: z.null(),
       subscriptionStartDate: z.iso.date(),
-      weekdays: z.array(weekdaySchema).min(1).max(7),
+      weeklySchedule: z.enum(["weekdays", "weekends"]),
+    }),
+    z.object({
+      ...scheduleFields,
+      frequency: z.literal("monthly"),
+      serviceDate: z.null(),
+      subscriptionStartDate: z.iso.date(),
+      weeklySchedule: z.null(),
     }),
   ])
+  .transform(
+    (
+      value,
+    ): BookingScheduleRequest & {
+      weeklySchedule: "weekdays" | "weekends" | null;
+    } => ({
+      ...value,
+      scheduleType:
+        value.frequency === "one_time"
+          ? ("one_time" as const)
+          : ("recurring" as const),
+      weekdays:
+        value.frequency === "weekly"
+          ? [...weeklyScheduleWeekdays[value.weeklySchedule]]
+          : null,
+    }),
+  )
   .refine(
     (value) => getBookingEndTime(value.startTime, value.partySize) !== null,
     {
@@ -104,33 +158,25 @@ export const customerBookingRequestSchema = z
         "Choose a start time that leaves enough time for this group before midnight.",
       path: ["startTime"],
     },
-  )
-  .refine((value) => new Set(value.weekdays).size === value.weekdays.length, {
-    message: "Choose each recurring day only once.",
-    path: ["weekdays"],
-  });
+  );
 
-export const customerBookingScheduleChangeSchema = z
-  .discriminatedUnion("scheduleType", [
+export const customerBookingScheduleChangeSchema = z.discriminatedUnion(
+  "scheduleType",
+  [
     z.object({
       scheduleType: z.literal("one_time"),
       serviceDate: z.iso.date(),
       subscriptionStartDate: z.null(),
-      weekdays: z.array(weekdaySchema).length(0),
       startTime: timeSchema,
     }),
     z.object({
       scheduleType: z.literal("recurring"),
       serviceDate: z.null(),
       subscriptionStartDate: z.iso.date(),
-      weekdays: z.array(weekdaySchema).min(1).max(7),
       startTime: timeSchema,
     }),
-  ])
-  .refine((value) => new Set(value.weekdays).size === value.weekdays.length, {
-    message: "Choose each recurring day only once.",
-    path: ["weekdays"],
-  });
+  ],
+);
 
 const uniqueUuidArraySchema = z
   .array(z.uuid())

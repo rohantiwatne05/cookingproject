@@ -1,5 +1,7 @@
 import type { CustomerBooking } from "@/lib/database/customer-bookings";
 import { formatIndianRupees, getBookingPricing } from "@/lib/pricing";
+import { getMonthlyVisitDates } from "@/lib/booking-recurrence";
+import type { BookingFrequency } from "@/lib/validation/customer-booking";
 
 const INDIA_OFFSET_MINUTES = 5 * 60 + 30;
 const DAY_MS = 86_400_000;
@@ -7,7 +9,7 @@ const DAY_MS = 86_400_000;
 export type CookEarningEntry = {
   bookingId: string;
   completedAt: string;
-  scheduleType: "one_time" | "recurring";
+  frequency: BookingFrequency;
   payoutAmount: number;
 };
 
@@ -39,7 +41,22 @@ function recurringCompletionDates(
   booking: CustomerBooking,
   asOf: Date,
 ): string[] {
-  if (!booking.subscription_start_date || !booking.weekdays?.length) return [];
+  if (!booking.subscription_start_date) return [];
+  if (
+    booking.recurrence_frequency === "monthly" ||
+    (booking.recurrence_frequency === null && booking.weekdays === null)
+  ) {
+    const asOfIndiaDate = asOf.getTime() + INDIA_OFFSET_MINUTES * 60_000;
+    const throughDate = dateKey(new Date(asOfIndiaDate));
+    return getMonthlyVisitDates(
+      booking.subscription_start_date,
+      throughDate,
+    ).filter(
+      (date) => indiaTimestamp(date, booking.end_time) <= asOf.getTime(),
+    );
+  }
+  if (!booking.weekdays?.length) return [];
+
   const [year, month, day] = booking.subscription_start_date
     .split("-")
     .map(Number);
@@ -70,11 +87,16 @@ export function calculateCookEarnings(
   for (const booking of bookings.filter(
     (item) => item.status === "confirmed",
   )) {
-    const pricing = getBookingPricing(
-      booking.schedule_type as "one_time" | "recurring",
-    );
+    const frequency: BookingFrequency =
+      booking.schedule_type === "one_time"
+        ? "one_time"
+        : booking.recurrence_frequency === "monthly" ||
+            (booking.recurrence_frequency === null && booking.weekdays === null)
+          ? "monthly"
+          : "weekly";
+    const pricing = getBookingPricing(frequency);
 
-    if (booking.schedule_type === "one_time") {
+    if (frequency === "one_time") {
       if (
         !booking.service_date ||
         indiaTimestamp(booking.service_date, booking.end_time) > asOf.getTime()
@@ -84,7 +106,7 @@ export function calculateCookEarnings(
       entries.push({
         bookingId: booking.id,
         completedAt: booking.service_date,
-        scheduleType: "one_time",
+        frequency: "one_time",
         payoutAmount: Math.round(
           (pricing.launchPrice * payoutPercentage) / 100,
         ),
@@ -94,12 +116,14 @@ export function calculateCookEarnings(
 
     const completedDates = recurringCompletionDates(booking, asOf);
     const perVisitAmount =
-      pricing.launchPrice / Math.max(booking.weekdays?.length ?? 1, 1);
+      frequency === "monthly"
+        ? pricing.launchPrice
+        : pricing.launchPrice / Math.max(booking.weekdays?.length ?? 1, 1);
     for (const completedAt of completedDates) {
       entries.push({
         bookingId: booking.id,
         completedAt,
-        scheduleType: "recurring",
+        frequency,
         payoutAmount: Math.round((perVisitAmount * payoutPercentage) / 100),
       });
     }
@@ -115,10 +139,16 @@ export function calculateCookEarnings(
   const pendingAmount = bookings
     .filter((booking) => booking.status === "confirmed")
     .reduce((total, booking) => {
-      const pricing = getBookingPricing(
-        booking.schedule_type as "one_time" | "recurring",
-      );
-      if (booking.schedule_type === "one_time") {
+      const frequency: BookingFrequency =
+        booking.schedule_type === "one_time"
+          ? "one_time"
+          : booking.recurrence_frequency === "monthly" ||
+              (booking.recurrence_frequency === null &&
+                booking.weekdays === null)
+            ? "monthly"
+            : "weekly";
+      const pricing = getBookingPricing(frequency);
+      if (frequency === "one_time") {
         if (
           booking.service_date &&
           indiaTimestamp(booking.service_date, booking.end_time) <=
@@ -132,7 +162,9 @@ export function calculateCookEarnings(
       }
 
       const perVisit =
-        pricing.launchPrice / Math.max(booking.weekdays?.length ?? 1, 1);
+        frequency === "monthly"
+          ? pricing.launchPrice
+          : pricing.launchPrice / Math.max(booking.weekdays?.length ?? 1, 1);
       return total + Math.round((perVisit * payoutPercentage) / 100);
     }, 0);
 

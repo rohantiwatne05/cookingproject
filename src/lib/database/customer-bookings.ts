@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
+  BookingScheduleRequest,
   CustomerBookingMenuSelection,
   CustomerBookingRequest,
 } from "@/lib/validation/customer-booking";
@@ -21,6 +22,7 @@ export type CustomerBookingForManagement = Pick<
   | "cook_name"
   | "party_size"
   | "schedule_type"
+  | "recurrence_frequency"
   | "service_date"
   | "subscription_start_date"
   | "weekdays"
@@ -31,7 +33,7 @@ export type CustomerBookingForManagement = Pick<
   | "status"
 >;
 
-function scheduleArguments(request: CustomerBookingRequest) {
+function scheduleArguments(request: BookingScheduleRequest) {
   return {
     p_address_id: request.addressId,
     p_schedule_type: request.scheduleType,
@@ -41,12 +43,12 @@ function scheduleArguments(request: CustomerBookingRequest) {
       request.scheduleType === "recurring"
         ? request.subscriptionStartDate
         : null,
-    p_weekdays: request.scheduleType === "recurring" ? request.weekdays : null,
+    p_weekdays: request.frequency === "weekly" ? request.weekdays : null,
     p_start_time: request.startTime,
   };
 }
 
-function availabilityArguments(request: CustomerBookingRequest) {
+function availabilityArguments(request: BookingScheduleRequest) {
   const endTime = getBookingEndTime(request.startTime, request.partySize);
   if (endTime === null) {
     throw new Error("Unable to calculate a valid booking duration.");
@@ -61,7 +63,7 @@ function availabilityArguments(request: CustomerBookingRequest) {
 
 export function listAvailableCooks(
   supabase: CustomerBookingClient,
-  request: CustomerBookingRequest,
+  request: BookingScheduleRequest,
 ) {
   return supabase.rpc("find_available_cooks", availabilityArguments(request));
 }
@@ -69,7 +71,7 @@ export function listAvailableCooks(
 export function listAvailableCooksForReschedule(
   supabase: CustomerBookingClient,
   bookingId: string,
-  request: CustomerBookingRequest,
+  request: BookingScheduleRequest,
 ) {
   return supabase.rpc("find_available_cooks_for_reschedule", {
     p_booking_id: bookingId,
@@ -101,7 +103,7 @@ export function cancelCustomerBooking(
 export function rescheduleCustomerBooking(
   supabase: CustomerBookingClient,
   bookingId: string,
-  schedule: CustomerBookingRequest,
+  schedule: BookingScheduleRequest,
   assignmentMode: "keep" | "choose" | "auto",
   cookId: string | null,
 ) {
@@ -110,8 +112,7 @@ export function rescheduleCustomerBooking(
     p_schedule_type: schedule.scheduleType,
     p_service_date:
       schedule.scheduleType === "one_time" ? schedule.serviceDate : null,
-    p_weekdays:
-      schedule.scheduleType === "recurring" ? schedule.weekdays : null,
+    p_weekdays: schedule.frequency === "weekly" ? schedule.weekdays : null,
     p_subscription_start_date:
       schedule.scheduleType === "recurring"
         ? schedule.subscriptionStartDate
@@ -146,7 +147,7 @@ export function listCustomerBookings(
   return supabase
     .from("customer_bookings")
     .select(
-      "id, customer_id, address_id, cook_id, cook_name, cuisine, party_size, schedule_type, service_date, subscription_start_date, weekdays, start_time, end_time, assignment_mode, selected_items, status, created_at",
+      "id, customer_id, address_id, cook_id, cook_name, cuisine, party_size, schedule_type, recurrence_frequency, service_date, subscription_start_date, weekdays, start_time, end_time, assignment_mode, selected_items, status, created_at",
     )
     .eq("customer_id", userId)
     .order("created_at", { ascending: false });
@@ -160,7 +161,7 @@ export function getCustomerBookingForManagement(
   return supabase
     .from("customer_bookings")
     .select(
-      "id, address_id, cook_id, cook_name, party_size, schedule_type, service_date, subscription_start_date, weekdays, start_time, end_time, assignment_mode, selected_items, status",
+      "id, address_id, cook_id, cook_name, party_size, schedule_type, recurrence_frequency, service_date, subscription_start_date, weekdays, start_time, end_time, assignment_mode, selected_items, status",
     )
     .eq("customer_id", userId)
     .eq("id", bookingId)

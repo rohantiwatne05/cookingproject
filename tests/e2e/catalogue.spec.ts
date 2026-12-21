@@ -73,6 +73,29 @@ test("customers can add more menu items from booking without losing selections o
     date.setDate(date.getDate() + 1);
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   });
+
+  await page.getByRole("radio", { name: "Weekly Visit" }).check();
+  const weeklySchedule = page.getByLabel("Weekly schedule");
+  await expect(weeklySchedule.locator("option")).toHaveCount(2);
+  expect(await weeklySchedule.locator("option").allTextContents()).toEqual([
+    "Weekdays (Monday – Friday)",
+    "Weekends (Saturday – Sunday)",
+  ]);
+  await weeklySchedule.selectOption("weekdays");
+  await page.getByLabel("Start weekly visits from").fill(tomorrow);
+
+  await page.getByRole("radio", { name: "Monthly Visit" }).check();
+  await expect(weeklySchedule).toHaveCount(0);
+  await expect(page.getByLabel("Start monthly visits from")).toHaveValue(
+    tomorrow,
+  );
+  await page.getByRole("radio", { name: "Weekly Visit" }).check();
+  await expect(weeklySchedule).toHaveValue("weekdays");
+  await weeklySchedule.selectOption("weekends");
+
+  await page.getByRole("radio", { name: "One-time Visit" }).check();
+  await expect(weeklySchedule).toHaveCount(0);
+  await expect(page.getByLabel("Date")).toHaveValue("");
   await page.getByLabel("Date").fill(tomorrow);
   await page.getByLabel("Start time").fill("10:00");
 
@@ -83,12 +106,30 @@ test("customers can add more menu items from booking without losing selections o
   await expect(
     page.getByRole("button", { name: "Remove Egg Curry from your menu" }),
   ).toHaveAttribute("aria-pressed", "true");
-  for (const width of [390, 1280]) {
+  const frequencyCards = page.locator(
+    'label:has(input[name="bookingFrequency"])',
+  );
+  for (const width of [390, 768, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     const documentWidth = await page.evaluate(
       () => document.documentElement.scrollWidth,
     );
     expect(documentWidth).toBeLessThanOrEqual(width);
+    const cardRects = await frequencyCards.evaluateAll((cards) =>
+      cards.map((card) => {
+        const { x, y } = card.getBoundingClientRect();
+        return { x, y };
+      }),
+    );
+    if (width < 640) {
+      expect(cardRects[0].y).toBeLessThan(cardRects[1].y);
+      expect(cardRects[1].y).toBeLessThan(cardRects[2].y);
+    } else {
+      expect(cardRects[0].y).toBe(cardRects[1].y);
+      expect(cardRects[1].y).toBe(cardRects[2].y);
+      expect(cardRects[0].x).toBeLessThan(cardRects[1].x);
+      expect(cardRects[1].x).toBeLessThan(cardRects[2].x);
+    }
   }
   await page.getByRole("button", { name: "Done adding items" }).click();
 

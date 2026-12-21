@@ -27,21 +27,19 @@ import {
   getBookingEndTime,
   getFirstRecurringVisitDate,
   getTodayInIndia,
-  type BookingMenuItemSnapshot,
+  weeklyScheduleOptions,
+  type BookingFrequency,
   type CustomerBookingRequest,
+  type BookingMenuItemSnapshot,
 } from "@/lib/validation/customer-booking";
 
-const weekdays = [
-  { value: 1, label: "Monday" },
-  { value: 2, label: "Tuesday" },
-  { value: 3, label: "Wednesday" },
-  { value: 4, label: "Thursday" },
-  { value: 5, label: "Friday" },
-  { value: 6, label: "Saturday" },
-  { value: 7, label: "Sunday" },
-];
-
 type AssignmentMode = "choose" | "auto";
+
+const frequencyOptions = [
+  { value: "one_time", label: "One-time Visit", icon: CalendarDays },
+  { value: "weekly", label: "Weekly Visit", icon: CalendarDays },
+  { value: "monthly", label: "Monthly Visit", icon: CalendarDays },
+] as const;
 
 export function CustomerBookingForm({
   addresses,
@@ -67,10 +65,14 @@ export function CustomerBookingForm({
   const [selectedMenuItems, setSelectedMenuItems] = useState(initialMenuItems);
   const [isAddingItems, setIsAddingItems] = useState(false);
   const [addressId, setAddressId] = useState(addresses[0]?.id ?? "");
-  const [scheduleType, setScheduleType] = useState(initialScheduleType);
+  const [frequency, setFrequency] = useState<BookingFrequency>(
+    initialScheduleType === "one_time" ? "one_time" : "weekly",
+  );
   const [serviceDate, setServiceDate] = useState("");
   const [subscriptionStartDate, setSubscriptionStartDate] = useState("");
-  const [selectedWeekdays, setSelectedWeekdays] = useState<number[]>([]);
+  const [weeklySchedule, setWeeklySchedule] = useState<
+    "weekdays" | "weekends" | null
+  >(initialScheduleType === "recurring" ? "weekdays" : null);
   const [startTime, setStartTime] = useState("09:00");
   const [partySize, setPartySize] = useState<number | null>(null);
   const [hasCookCandidates, setHasCookCandidates] = useState(false);
@@ -148,11 +150,11 @@ export function CustomerBookingForm({
     const result = customerBookingRequestSchema.safeParse({
       addressId,
       partySize: requestedPartySize,
-      scheduleType,
-      serviceDate: scheduleType === "one_time" ? serviceDate : null,
+      frequency,
+      serviceDate: frequency === "one_time" ? serviceDate : null,
       subscriptionStartDate:
-        scheduleType === "recurring" ? subscriptionStartDate : null,
-      weekdays: scheduleType === "recurring" ? selectedWeekdays : [],
+        frequency === "one_time" ? null : subscriptionStartDate,
+      weeklySchedule: frequency === "weekly" ? weeklySchedule : null,
       startTime,
     });
 
@@ -261,22 +263,20 @@ export function CustomerBookingForm({
     });
   }
 
-  function toggleWeekday(day: number) {
-    invalidateScheduleSearch();
-    setSelectedWeekdays((current) =>
-      current.includes(day)
-        ? current.filter((value) => value !== day)
-        : [...current, day].sort((a, b) => a - b),
-    );
-  }
-
   const selectedDuration =
     partySize === null ? null : getBookingDurationMinutes(partySize);
-  const firstRecurringVisitDate = getFirstRecurringVisitDate(
-    subscriptionStartDate,
-    selectedWeekdays,
+  const selectedWeeklySchedule = weeklyScheduleOptions.find(
+    ({ value }) => value === weeklySchedule,
   );
-  const bookingPricing = getBookingPricing(scheduleType);
+  const firstRecurringVisitDate =
+    frequency === "monthly"
+      ? subscriptionStartDate || null
+      : frequency === "weekly" && selectedWeeklySchedule
+        ? getFirstRecurringVisitDate(subscriptionStartDate, [
+            ...selectedWeeklySchedule.weekdays,
+          ])
+        : null;
+  const bookingPricing = getBookingPricing(frequency);
   const selectedAddress = addresses.find((address) => address.id === addressId);
   const selectedCook = cooks?.find((cook) => cook.id === cookId) ?? null;
   const selectedEndTime =
@@ -391,36 +391,29 @@ export function CustomerBookingForm({
             <legend className="text-sm font-bold">
               When do you need a cook?
             </legend>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              {[
-                {
-                  value: "one_time",
-                  label: "One-time visit",
-                  icon: CalendarDays,
-                },
-                {
-                  value: "recurring",
-                  label: "Recurring weekly",
-                  icon: CalendarDays,
-                },
-              ].map(({ value, label, icon: Icon }) => (
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              {frequencyOptions.map(({ value, label, icon: Icon }) => (
                 <label
                   key={value}
                   className={`border-border flex cursor-pointer items-center gap-3 rounded-xl border p-4 ${
-                    scheduleType === value ? "border-primary bg-muted" : ""
+                    frequency === value ? "border-primary bg-muted" : ""
                   }`}
                 >
                   <input
                     type="radio"
-                    name="scheduleType"
+                    name="bookingFrequency"
                     value={value}
-                    checked={scheduleType === value}
+                    checked={frequency === value}
                     onChange={(event) => {
                       if (!event.target.checked) return;
                       invalidateScheduleSearch();
-                      setScheduleType(
-                        value === "one_time" ? "one_time" : "recurring",
-                      );
+                      setFrequency(value);
+                      setWeeklySchedule(value === "weekly" ? "weekdays" : null);
+                      if (value === "one_time") {
+                        setSubscriptionStartDate("");
+                      } else {
+                        setServiceDate("");
+                      }
                     }}
                     className="accent-primary"
                   />
@@ -431,7 +424,42 @@ export function CustomerBookingForm({
             </div>
           </fieldset>
 
-          {scheduleType === "one_time" ? (
+          {frequency === "weekly" && (
+            <div>
+              <label
+                htmlFor="booking-weekly-schedule"
+                className="text-sm font-bold"
+              >
+                Weekly schedule
+              </label>
+              <select
+                id="booking-weekly-schedule"
+                value={weeklySchedule ?? ""}
+                onChange={(event) => {
+                  invalidateScheduleSearch();
+                  setWeeklySchedule(
+                    event.target.value === "weekdays" ||
+                      event.target.value === "weekends"
+                      ? event.target.value
+                      : null,
+                  );
+                }}
+                required
+                className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
+              >
+                {weeklyScheduleOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <p className="text-muted-foreground mt-2 text-sm">
+                Choose one fixed schedule for every week.
+              </p>
+            </div>
+          )}
+
+          {frequency === "one_time" ? (
             <div>
               <label htmlFor="booking-date" className="text-sm font-bold">
                 Date
@@ -450,13 +478,15 @@ export function CustomerBookingForm({
               />
             </div>
           ) : (
-            <div className="space-y-6">
+            <div>
               <div>
                 <label
                   htmlFor="booking-subscription-start-date"
                   className="text-sm font-bold"
                 >
-                  Start recurring visits from
+                  {frequency === "weekly"
+                    ? "Start weekly visits from"
+                    : "Start monthly visits from"}
                 </label>
                 <input
                   id="booking-subscription-start-date"
@@ -471,8 +501,17 @@ export function CustomerBookingForm({
                   className="border-border bg-background mt-2 block w-full rounded-xl border px-4 py-3"
                 />
                 <p className="text-muted-foreground mt-2 text-sm">
-                  Selected weekdays before this date will not create visits.
+                  {frequency === "monthly"
+                    ? "Visits repeat on this calendar date each month. If a month is shorter, the visit moves to its last day."
+                    : "Visits follow the selected weekly schedule from this date."}
                 </p>
+                {frequency === "monthly" && (
+                  <p className="text-muted-foreground mt-2 text-sm">
+                    The assigned cook must be available all days of the week,
+                    since the calendar date falls on different weekdays over
+                    time.
+                  </p>
+                )}
                 {firstRecurringVisitDate && (
                   <p className="text-primary mt-2 text-sm font-semibold">
                     First visit:{" "}
@@ -485,27 +524,6 @@ export function CustomerBookingForm({
                   </p>
                 )}
               </div>
-              <fieldset>
-                <legend className="text-sm font-bold">
-                  Choose recurring days
-                </legend>
-                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {weekdays.map((day) => (
-                    <label
-                      key={day.value}
-                      className="border-border flex items-center gap-2 rounded-xl border px-3 py-3 text-sm"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedWeekdays.includes(day.value)}
-                        onChange={() => toggleWeekday(day.value)}
-                        className="accent-primary"
-                      />
-                      {day.label}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
             </div>
           )}
 
@@ -794,10 +812,10 @@ export function CustomerBookingForm({
         partySize !== null && (
           <BookingReviewSummary
             address={selectedAddress}
-            scheduleType={scheduleType}
+            frequency={frequency}
             serviceDate={serviceDate}
             subscriptionStartDate={subscriptionStartDate}
-            selectedWeekdays={selectedWeekdays}
+            weeklySchedule={weeklySchedule}
             firstRecurringVisitDate={firstRecurringVisitDate}
             startTime={startTime}
             endTime={selectedEndTime}

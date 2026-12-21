@@ -221,6 +221,7 @@ export type Database = {
           cuisine: string | null;
           party_size: number | null;
           schedule_type: string;
+          recurrence_frequency: string | null;
           service_date: string | null;
           subscription_start_date: string | null;
           weekdays: number[] | null;
@@ -240,6 +241,7 @@ export type Database = {
           cuisine: string | null;
           party_size?: number | null;
           schedule_type: string;
+          recurrence_frequency?: string | null;
           service_date?: string | null;
           subscription_start_date?: string | null;
           weekdays?: number[] | null;
@@ -259,6 +261,7 @@ export type Database = {
           cuisine?: string | null;
           party_size?: number | null;
           schedule_type?: string;
+          recurrence_frequency?: string | null;
           service_date?: string | null;
           subscription_start_date?: string | null;
           weekdays?: number[] | null;

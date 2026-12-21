@@ -38,6 +38,11 @@ export function bookingScheduleLabel(booking: AdminBooking) {
       }).format(new Date(`${booking.subscription_start_date}T00:00:00+05:30`))
     : "Start date unavailable";
 
+  if (booking.recurrence_frequency === "monthly") {
+    const dayOfMonth = booking.subscription_start_date?.slice(-2);
+    return `Monthly · Day ${dayOfMonth ?? "unavailable"} (month-end if needed) · From ${startDate}`;
+  }
+
   return `Weekly · ${weekdaysLabel} · From ${startDate}`;
 }
 
