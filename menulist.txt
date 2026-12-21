@@ -1,0 +1,345 @@
+RASOIGO PUNE HOME FOOD CATALOGUE
+Source: docs/rasoigo-food-catalogue-pune.json
+
+Items are grouped by meal and subcategory. Some dishes appear in more than one meal.
+Optional accompaniments and beverages are listed separately.
+
+BREAKFAST
+=========
+
+Maharashtrian
+-------------
+- Kanda Poha
+- Batata Poha
+- Dadpe Pohe
+- Tarri Poha
+- Misal Pav
+- Usal Pav
+- Thalipeeth
+- Sabudana Khichdi
+- Sabudana Vada
+- Ghavan
+
+South Indian
+------------
+- Idli
+- Medu Vada
+- Plain Dosa
+- Masala Dosa
+- Onion Uttapam
+- Rava Dosa
+- Appe / Paniyaram
+- Pesarattu
+
+North Indian
+------------
+- Aloo Paratha
+- Paneer Paratha
+- Gobi Paratha
+- Methi Paratha
+- Mooli Paratha
+- Poori Bhaji
+
+Quick & healthy
+---------------
+- Vegetable Upma
+- Sheera
+- Vermicelli Upma
+- Besan Chilla
+- Moong Dal Chilla
+- Bread Poha
+- Vegetable Sandwich
+- Oats Upma
+- Vegetable Dalia
+- Ragi Dosa
+- Sprouts Chaat
+- Moong Dal Khichdi
+- Boiled Eggs
+- Masala Omelette
+- Cheese Omelette
+- Egg Bhurji
+- Egg Sandwich
+- Egg Dosa
+
+Optional extras
+---------------
+- Coconut Chutney
+- Green Chutney
+- Sambar
+- Curd
+- Pickle
+- Bread
+- Masala Chai
+- Ginger Tea
+- Filter Coffee
+
+LUNCH
+=====
+
+Maharashtrian vegetables & usal
+-------------------------------
+- Batata Bhaji
+- Flower Batata
+- Kobi Bhaji
+- Bhendi Masala
+- Bharli Vangi
+- Shev Bhaji
+- Matki Usal
+- Moong Usal
+- Chawli Bhaji
+- Dodka Bhaji
+- Palak Bhaji
+- Dalimbi Usal
+- Pavta Usal
+
+Maharashtrian meals
+-------------------
+- Varan Bhaat
+- Amti Bhaat
+- Pithla Bhakri
+- Zunka Bhakri
+- Masale Bhaat
+- Vangi Bhaat
+- Kadhi Khichdi
+- Jowar Bhakri
+- Bajra Bhakri
+
+Dal & curries
+-------------
+- Dal Tadka
+- Dal Fry
+- Dal Palak
+- Rajma Masala
+- Chole
+- Kala Chana Masala
+- Green Moong Dal
+- Mix Dal
+- Kadhi
+
+Paneer
+------
+- Paneer Butter Masala
+- Kadai Paneer
+- Palak Paneer
+- Paneer Bhurji
+- Matar Paneer
+- Shahi Paneer
+
+Other vegetables
+----------------
+- Aloo Gobi
+- Aloo Matar
+- Baingan Bharta
+- Mix Veg
+- Jeera Aloo
+- Dum Aloo
+- Methi Malai Matar
+- Beans Poriyal
+- Dudhi Chana Dal
+
+Rice & breads
+-------------
+- Steamed Rice
+- Jeera Rice
+- Lemon Rice
+- Curd Rice
+- Vegetable Pulao
+- Peas Pulao
+- Veg Biryani
+- Chapati
+- Phulka
+- Tawa Roti
+- Paratha
+- Wheat Poori
+
+Egg dishes
+----------
+- Egg Curry
+- Egg Masala
+- Egg Bhurji
+- Boiled Egg Masala
+
+Chicken & meat
+--------------
+- Chicken Curry
+- Chicken Masala
+- Chicken Kolhapuri
+- Chicken Sukka
+- Chicken Handi
+- Chicken Biryani
+
+Fish & seafood
+--------------
+- Fish Curry
+- Fish Fry
+- Prawns Masala
+
+Optional extras
+---------------
+- Koshimbir
+- Cucumber Salad
+- Papad
+- Pickle
+- Buttermilk
+- Solkadhi
+- Raita
+
+DINNER
+======
+
+Maharashtrian
+-------------
+- Poli Bhaji
+- Pithla Bhakri
+- Zunka Bhakri
+- Varan Bhaat
+- Matki Usal
+- Bharli Vangi
+- Dalimbi Usal
+- Masale Bhaat
+
+Everyday vegetables
+-------------------
+- Aloo Matar
+- Bhendi Masala
+- Gobi Masala
+- Cabbage Peas
+- Beans Poriyal
+- Methi Bhaji
+- Palak Bhaji
+- Dudhi Chana Dal
+- Mix Veg
+
+Dal & comfort food
+------------------
+- Dal Khichdi
+- Moong Dal Khichdi
+- Vegetable Khichdi
+- Kadhi Khichdi
+- Dal Rice
+- Curd Rice
+
+Paneer & rice
+-------------
+- Paneer Bhurji
+- Palak Paneer
+- Kadai Paneer
+- Paneer Masala
+- Jeera Rice
+- Peas Pulao
+- Vegetable Pulao
+- Lemon Rice
+- Tomato Rice
+
+Indian breads
+-------------
+- Chapati
+- Phulka
+- Jowar Bhakri
+- Bajra Bhakri
+- Paratha
+
+Egg dishes
+----------
+- Egg Curry
+- Egg Bhurji
+- Egg Masala
+
+Non-vegetarian curries
+----------------------
+- Chicken Curry
+- Chicken Masala
+- Chicken Sukka
+- Fish Curry
+
+Light dinner
+------------
+- Vegetable Soup
+- Tomato Soup
+- Dal Soup
+- Moong Dal Chilla
+- Vegetable Dalia
+- Vegetable Oats Khichdi
+
+Optional extras
+---------------
+- Koshimbir
+- Curd
+- Pickle
+- Papad
+- Buttermilk
+
+HIGH TEA
+========
+
+Maharashtrian snacks
+--------------------
+- Kanda Bhaji
+- Batata Bhaji
+- Mirchi Bhaji
+- Kothimbir Vadi
+- Alu Vadi
+- Sabudana Vada
+- Batata Vada
+- Thalipeeth
+- Ghavan
+
+Street food
+-----------
+- Samosa
+- Kachori
+- Vada Pav
+- Misal Pav
+- Dabeli
+- Pav Bhaji
+- Bhel Puri
+- Sev Puri
+- Ragda Pattice
+
+Sandwiches & rolls
+------------------
+- Vegetable Sandwich
+- Bombay Sandwich
+- Cheese Sandwich
+- Paneer Sandwich
+- Corn Sandwich
+- Veg Frankie
+- Paneer Roll
+- Egg Sandwich
+- Egg Roll
+- Chicken Sandwich
+- Chicken Roll
+
+Other snacks
+------------
+- Vegetable Cutlet
+- Appe / Paniyaram
+- Mini Idli
+- Medu Vada
+- Sprouts Chaat
+- Corn Chaat
+- Peanut Chaat
+- Roasted Makhana
+- Boiled Chana Chaat
+- Chakli
+- Chivda
+- Shankarpali
+- Dhokla
+- Khandvi
+
+Chicken snacks
+--------------
+- Egg Pakoda
+- Chicken Cutlet
+- Chicken Pakoda
+
+Optional extras
+---------------
+- Masala Chai
+- Ginger Tea
+- Elaichi Tea
+- Black Tea
+- Filter Coffee
+- Milk
+- Hot Chocolate
+- Lemon Water
