@@ -631,6 +631,10 @@ export type Database = {
           end_otp: string | null;
         }[];
       };
+      get_started_visit_finish_code: {
+        Args: { p_visit_id: string };
+        Returns: string;
+      };
       verify_cook_booking_visit_otp: {
         Args: {
           p_booking_id: string;

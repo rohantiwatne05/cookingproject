@@ -7,7 +7,9 @@ import { listCustomerBookings } from "@/lib/database/customer-bookings";
 import { getNextCookVisit } from "@/lib/cook-schedule";
 import {
   ensureCustomerBookingVisit,
+  getStartedVisitFinishCode,
   listCustomerCompletedVisits,
+  listCustomerStartedVisits,
   type CustomerBookingVisitCodes,
 } from "@/lib/database/booking-visits";
 import { isCustomerBookingChangeAllowed } from "@/lib/customer-booking-management";
@@ -62,6 +64,21 @@ export default async function CustomerBookingsPage({
   );
   const now = new Date();
   const allBookings = bookingsResult.data ?? [];
+  const startedVisitsResult = await listCustomerStartedVisits(
+    supabase,
+    allBookings
+      .filter((booking) => booking.status === "confirmed")
+      .map((booking) => booking.id),
+  );
+  if (startedVisitsResult.error) {
+    throw new Error("Unable to load visits in progress.", {
+      cause: startedVisitsResult.error,
+    });
+  }
+  const startedVisits = startedVisitsResult.data ?? [];
+  const startedVisitKeys = new Set(
+    startedVisits.map((visit) => `${visit.booking_id}:${visit.service_date}`),
+  );
   const completedVisitsResult =
     view === "history"
       ? await listCustomerCompletedVisits(
@@ -114,6 +131,9 @@ export default async function CustomerBookingsPage({
         booking.status === "cancelled" ||
         (booking.schedule_type === "one_time" &&
           getNextCookVisit(booking, now) === null &&
+          !startedVisitKeys.has(
+            `${booking.id}:${booking.service_date ?? ""}`,
+          ) &&
           !completedVisitKeys.has(
             `${booking.id}:${booking.service_date ?? ""}`,
           ))
@@ -131,12 +151,37 @@ export default async function CustomerBookingsPage({
       tooEarly: boolean;
     }
   >();
+  const visibleStartedVisits = startedVisits.filter((visit) => {
+    const booking = bookingsById.get(visit.booking_id);
+    return (
+      view !== "history" &&
+      booking &&
+      (view !== "subscriptions" || booking.schedule_type === "recurring")
+    );
+  });
+  const startedVisitCodes = await Promise.all(
+    visibleStartedVisits.map(async (visit) => {
+      const { data, error } = await getStartedVisitFinishCode(
+        supabase,
+        visit.id,
+      );
+      return { visit, code: data, error };
+    }),
+  );
 
   if (view !== "history") {
     const visitCodeResults = await Promise.all(
       bookings.map(async (booking) => {
         const nextVisit = getNextCookVisit(booking, now);
         if (!nextVisit) {
+          return {
+            bookingId: booking.id,
+            codes: null,
+            error: false,
+            tooEarly: false,
+          };
+        }
+        if (startedVisitKeys.has(`${booking.id}:${nextVisit.serviceDate}`)) {
           return {
             bookingId: booking.id,
             codes: null,
@@ -222,8 +267,71 @@ export default async function CustomerBookingsPage({
         />
       )}
 
+      {startedVisitCodes.length > 0 && (
+        <section className="mt-8" aria-labelledby="visits-in-progress">
+          <h2 id="visits-in-progress" className="font-serif text-2xl">
+            Visits in progress
+          </h2>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Share the finish code with your cook after cooking is finished, even
+            if the scheduled time has passed.
+          </p>
+          <ul className="mt-4 space-y-4">
+            {startedVisitCodes.map(({ visit, code, error }) => {
+              const booking = bookingsById.get(visit.booking_id);
+              if (!booking) {
+                throw new Error("A started visit is missing its booking.");
+              }
+              const date = new Intl.DateTimeFormat("en-IN", {
+                dateStyle: "long",
+                timeZone: "Asia/Kolkata",
+              }).format(new Date(`${visit.service_date}T00:00:00+05:30`));
+
+              return (
+                <li
+                  key={visit.id}
+                  className="border-border bg-sun-soft/30 rounded-2xl border p-5"
+                >
+                  <p className="font-semibold">
+                    {date} · {booking.cook_name}
+                  </p>
+                  {error || !code ? (
+                    <div role="alert" className="mt-2 text-sm">
+                      <p>
+                        We could not load the finish code. Refresh this page and
+                        try again.
+                      </p>
+                      <a
+                        href={
+                          view === "subscriptions"
+                            ? "/customer/bookings?view=subscriptions"
+                            : "/customer/bookings"
+                        }
+                        className="text-primary inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+                      >
+                        Refresh codes
+                      </a>
+                    </div>
+                  ) : (
+                    <div className="mt-3">
+                      <p className="text-muted-foreground text-sm font-semibold">
+                        Finish code
+                      </p>
+                      <p className="text-primary mt-1 font-mono text-2xl font-bold tracking-[0.2em] tabular-nums">
+                        {code}
+                      </p>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       {bookings.length === 0 &&
-      !(view === "history" && completedHistory.length > 0) ? (
+      !(view === "history" && completedHistory.length > 0) &&
+      startedVisitCodes.length === 0 ? (
         <div className="border-border bg-background mt-8 rounded-2xl border border-dashed p-6">
           <p className="font-semibold">
             {view === "history"
@@ -249,6 +357,7 @@ export default async function CustomerBookingsPage({
             <ul className="mt-4 space-y-4">
               {bookings.map((booking) => {
                 const visitCodes = visitCodesByBookingId.get(booking.id);
+                const nextVisit = getNextCookVisit(booking, now);
                 const timing =
                   booking.schedule_type === "one_time"
                     ? `One-time · ${booking.service_date}`
@@ -326,82 +435,89 @@ export default async function CustomerBookingsPage({
                             .join(", ")}
                         </p>
                       )}
-                      {view !== "history" && (
-                        <section
-                          aria-label="Visit verification codes"
-                          className="border-border bg-sun-soft/30 mt-5 rounded-2xl border p-4 sm:p-5"
-                        >
-                          <h3 className="font-semibold">Visit codes</h3>
-                          {visitCodes?.error ? (
-                            <div
-                              role="alert"
-                              className="mt-2 flex flex-wrap items-center justify-between gap-3 text-sm"
-                            >
-                              <p className="text-muted-foreground">
-                                We could not prepare these codes. Refresh the
-                                page and try again.
-                              </p>
-                              <Link
-                                href="/customer/bookings"
-                                className="text-primary inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+                      {view !== "history" &&
+                        !(
+                          nextVisit &&
+                          startedVisitKeys.has(
+                            `${booking.id}:${nextVisit.serviceDate}`,
+                          )
+                        ) && (
+                          <section
+                            aria-label="Visit verification codes"
+                            className="border-border bg-sun-soft/30 mt-5 rounded-2xl border p-4 sm:p-5"
+                          >
+                            <h3 className="font-semibold">Visit codes</h3>
+                            {visitCodes?.error ? (
+                              <div
+                                role="alert"
+                                className="mt-2 flex flex-wrap items-center justify-between gap-3 text-sm"
                               >
-                                Refresh codes
-                              </Link>
-                            </div>
-                          ) : visitCodes?.tooEarly ? (
-                            <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-                              Codes will be available closer to your visit.
-                              Check this page again within two months.
-                            </p>
-                          ) : visitCodes?.codes ? (
-                            visitCodes.codes.completed_at ? (
-                              <p
-                                role="status"
-                                className="text-muted-foreground mt-2 text-sm"
-                              >
-                                This visit is verified as complete.
-                              </p>
-                            ) : (
-                              <>
-                                <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-                                  Share each code with your cook at the right
-                                  time. The cook can’t see these codes in their
-                                  account.
+                                <p className="text-muted-foreground">
+                                  We could not prepare these codes. Refresh the
+                                  page and try again.
                                 </p>
-                                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                                  <div className="border-border bg-background rounded-xl border p-3">
-                                    <p className="text-muted-foreground text-xs font-semibold">
-                                      Start code
-                                    </p>
-                                    <p className="text-primary mt-1 font-mono text-2xl font-bold tracking-[0.2em] tabular-nums">
-                                      {visitCodes.codes.start_otp ?? "Verified"}
-                                    </p>
-                                    <p className="text-muted-foreground mt-1 text-xs">
-                                      Share when cooking begins.
-                                    </p>
+                                <Link
+                                  href="/customer/bookings"
+                                  className="text-primary inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+                                >
+                                  Refresh codes
+                                </Link>
+                              </div>
+                            ) : visitCodes?.tooEarly ? (
+                              <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+                                Codes will be available closer to your visit.
+                                Check this page again within two months.
+                              </p>
+                            ) : visitCodes?.codes ? (
+                              visitCodes.codes.completed_at ? (
+                                <p
+                                  role="status"
+                                  className="text-muted-foreground mt-2 text-sm"
+                                >
+                                  This visit is verified as complete.
+                                </p>
+                              ) : (
+                                <>
+                                  <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+                                    Share each code with your cook at the right
+                                    time. The cook can’t see these codes in
+                                    their account.
+                                  </p>
+                                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                                    <div className="border-border bg-background rounded-xl border p-3">
+                                      <p className="text-muted-foreground text-xs font-semibold">
+                                        Start code
+                                      </p>
+                                      <p className="text-primary mt-1 font-mono text-2xl font-bold tracking-[0.2em] tabular-nums">
+                                        {visitCodes.codes.start_otp ??
+                                          "Verified"}
+                                      </p>
+                                      <p className="text-muted-foreground mt-1 text-xs">
+                                        Share when cooking begins.
+                                      </p>
+                                    </div>
+                                    <div className="border-border bg-background rounded-xl border p-3">
+                                      <p className="text-muted-foreground text-xs font-semibold">
+                                        Finish code
+                                      </p>
+                                      <p className="text-primary mt-1 font-mono text-2xl font-bold tracking-[0.2em] tabular-nums">
+                                        {visitCodes.codes.end_otp ?? "Verified"}
+                                      </p>
+                                      <p className="text-muted-foreground mt-1 text-xs">
+                                        Share after cooking is finished.
+                                      </p>
+                                    </div>
                                   </div>
-                                  <div className="border-border bg-background rounded-xl border p-3">
-                                    <p className="text-muted-foreground text-xs font-semibold">
-                                      Finish code
-                                    </p>
-                                    <p className="text-primary mt-1 font-mono text-2xl font-bold tracking-[0.2em] tabular-nums">
-                                      {visitCodes.codes.end_otp ?? "Verified"}
-                                    </p>
-                                    <p className="text-muted-foreground mt-1 text-xs">
-                                      Share after cooking is finished.
-                                    </p>
-                                  </div>
-                                </div>
-                              </>
-                            )
-                          ) : (
-                            <p className="text-muted-foreground mt-2 text-sm">
-                              Codes are not available for this visit. Refresh
-                              the page or contact support.
-                            </p>
-                          )}
-                        </section>
-                      )}
+                                </>
+                              )
+                            ) : (
+                              <p className="text-muted-foreground mt-2 text-sm">
+                                Codes are not available for this visit. Refresh
+                                the page or contact support.
+                              </p>
+                            )}
+                          </section>
+                        )}
                       {view !== "history" && (
                         <CustomerBookingControls
                           key={`${booking.id}-${booking.service_date ?? booking.weekdays?.join("-") ?? ""}-${booking.start_time}`}

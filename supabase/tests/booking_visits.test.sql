@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 set local timezone = 'Asia/Kolkata';
-select plan(20);
+select plan(28);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values
@@ -452,6 +452,126 @@ select is(
   ),
   1,
   'The cook can retain access to a cancelled series with completed visits'
+);
+
+reset role;
+insert into public.customer_bookings (
+  id, customer_id, address_id, cook_id, cook_name, cuisine,
+  schedule_type, service_date, start_time, end_time, assignment_mode
+)
+values (
+  'f6000000-0000-4000-8000-000000000008',
+  'f6000000-0000-4000-8000-000000000001',
+  'f6000000-0000-4000-8000-000000000004',
+  'f6000000-0000-4000-8000-000000000003',
+  'Visit Test Cook', null, 'one_time', current_date - 1,
+  '09:00', '10:30', 'auto'
+);
+insert into public.booking_visits (id, booking_id, service_date, started_at)
+values (
+  'f6000000-0000-4000-8000-000000000009',
+  'f6000000-0000-4000-8000-000000000008',
+  current_date - 1,
+  now() - interval '1 day'
+);
+insert into public.booking_visit_codes (visit_id, start_otp, end_otp)
+values ('f6000000-0000-4000-8000-000000000009', null, '345678');
+insert into public.booking_visits (id, booking_id, service_date)
+values (
+  'f6000000-0000-4000-8000-000000000010',
+  'f6000000-0000-4000-8000-000000000008',
+  current_date - 2
+);
+
+select ok(
+  not has_function_privilege(
+    'anon', 'public.get_started_visit_finish_code(uuid)', 'EXECUTE'
+  ),
+  'Anonymous users cannot retrieve a late finish code'
+);
+select set_config(
+  'request.jwt.claim.sub',
+  'f6000000-0000-4000-8000-000000000002',
+  true
+);
+set local role authenticated;
+select throws_ok(
+  $$select public.get_started_visit_finish_code('f6000000-0000-4000-8000-000000000009')$$,
+  'P0001', 'Started visit not found or unavailable',
+  'Another customer cannot retrieve the late finish code'
+);
+
+reset role;
+select set_config(
+  'request.jwt.claim.sub',
+  'f6000000-0000-4000-8000-000000000003',
+  true
+);
+set local role authenticated;
+select throws_ok(
+  $$select public.get_started_visit_finish_code('f6000000-0000-4000-8000-000000000009')$$,
+  'P0001', 'Started visit not found or unavailable',
+  'The assigned cook cannot retrieve the customer finish code'
+);
+
+reset role;
+select set_config(
+  'request.jwt.claim.sub',
+  'f6000000-0000-4000-8000-000000000001',
+  true
+);
+set local role authenticated;
+select is(
+  public.get_started_visit_finish_code('f6000000-0000-4000-8000-000000000009'),
+  '345678',
+  'The customer can retrieve the same finish code after the service date'
+);
+select throws_ok(
+  $$select public.get_started_visit_finish_code('f6000000-0000-4000-8000-000000000010')$$,
+  'P0001', 'Started visit not found or unavailable',
+  'The late finish code function rejects unstarted visits'
+);
+
+reset role;
+update public.booking_visits set end_code_attempts = 5
+where id = 'f6000000-0000-4000-8000-000000000009';
+set local role authenticated;
+create temporary table late_finish_code as
+select public.get_started_visit_finish_code(
+  'f6000000-0000-4000-8000-000000000009'
+) as code;
+select ok(
+  (select code ~ '^[0-9]{6}$' from late_finish_code)
+    and (select end_code_attempts = 0 from public.booking_visits
+         where id = 'f6000000-0000-4000-8000-000000000009'),
+  'The customer can refresh a locked finish code after the service date'
+);
+reset role;
+select set_config(
+  'request.jwt.claim.sub',
+  'f6000000-0000-4000-8000-000000000003',
+  true
+);
+set local role authenticated;
+select is(
+  public.verify_cook_booking_visit_otp(
+    'f6000000-0000-4000-8000-000000000008',
+    current_date - 1, 'end', (select code from late_finish_code)
+  ),
+  'visit_completed',
+  'The assigned cook can finish a started visit after the service date'
+);
+reset role;
+select set_config(
+  'request.jwt.claim.sub',
+  'f6000000-0000-4000-8000-000000000001',
+  true
+);
+set local role authenticated;
+select throws_ok(
+  $$select public.get_started_visit_finish_code('f6000000-0000-4000-8000-000000000009')$$,
+  'P0001', 'Started visit not found or unavailable',
+  'Completed visits no longer expose a finish code'
 );
 
 select * from finish();

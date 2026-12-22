@@ -47,3 +47,34 @@ export function listCustomerCompletedVisits(
     .not("completed_at", "is", null)
     .order("completed_at", { ascending: false });
 }
+
+export function listCustomerStartedVisits(
+  supabase: SupabaseClient<Database>,
+  bookingIds: string[],
+) {
+  if (bookingIds.length === 0) {
+    return Promise.resolve({
+      data: [] as CustomerBookingVisit[],
+      error: null,
+    });
+  }
+
+  return supabase
+    .from("booking_visits")
+    .select(
+      "id, booking_id, service_date, started_at, completed_at, created_at",
+    )
+    .in("booking_id", bookingIds)
+    .not("started_at", "is", null)
+    .is("completed_at", null)
+    .order("service_date", { ascending: true });
+}
+
+export function getStartedVisitFinishCode(
+  supabase: SupabaseClient<Database>,
+  visitId: string,
+) {
+  return supabase.rpc("get_started_visit_finish_code", {
+    p_visit_id: visitId,
+  });
+}
