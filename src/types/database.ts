@@ -274,6 +274,21 @@ export type Database = {
         };
         Relationships: [];
       };
+      cook_earnings_policy: {
+        Row: {
+          id: boolean;
+          verified_visits_from: string;
+        };
+        Insert: {
+          id?: boolean;
+          verified_visits_from?: string;
+        };
+        Update: {
+          id?: boolean;
+          verified_visits_from?: string;
+        };
+        Relationships: [];
+      };
       booking_visits: {
         Row: {
           id: string;

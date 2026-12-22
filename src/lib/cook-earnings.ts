@@ -28,6 +28,13 @@ export type CookEarningsSummary = {
   entries: CookEarningEntry[];
 };
 
+export type CompletedEarningVisit = {
+  booking_id: string;
+  service_date: string;
+  started_at: string | null;
+  completed_at: string | null;
+};
+
 function indiaTimestamp(date: string, time: string) {
   const [year, month, day] = date.split("-").map(Number);
   const [hour, minute, second = 0] = time.split(":").map(Number);
@@ -97,6 +104,29 @@ function getPricingForBooking(
   return getBookingPricing(frequency, durationMinutes ?? 60, basePrices);
 }
 
+function getFrequency(booking: CustomerBooking): BookingFrequency {
+  return booking.schedule_type === "one_time"
+    ? "one_time"
+    : booking.recurrence_frequency === "monthly" ||
+        (booking.recurrence_frequency === null && booking.weekdays === null)
+      ? "monthly"
+      : "weekly";
+}
+
+function getVisitPayout(
+  booking: CustomerBooking,
+  frequency: BookingFrequency,
+  payoutPercentage: number,
+  basePrices: ServiceBasePrices,
+) {
+  const pricing = getPricingForBooking(booking, frequency, basePrices);
+  const amount =
+    frequency === "weekly"
+      ? pricing.launchPrice / Math.max(booking.weekdays?.length ?? 1, 1)
+      : pricing.launchPrice;
+  return Math.round((amount * payoutPercentage) / 100);
+}
+
 export function calculateCookEarnings(
   bookings: CustomerBooking[],
   payoutPercentage: number,
@@ -108,14 +138,13 @@ export function calculateCookEarnings(
   for (const booking of bookings.filter(
     (item) => item.status === "confirmed",
   )) {
-    const frequency: BookingFrequency =
-      booking.schedule_type === "one_time"
-        ? "one_time"
-        : booking.recurrence_frequency === "monthly" ||
-            (booking.recurrence_frequency === null && booking.weekdays === null)
-          ? "monthly"
-          : "weekly";
-    const pricing = getPricingForBooking(booking, frequency, basePrices);
+    const frequency = getFrequency(booking);
+    const payoutAmount = getVisitPayout(
+      booking,
+      frequency,
+      payoutPercentage,
+      basePrices,
+    );
 
     if (frequency === "one_time") {
       if (
@@ -128,24 +157,18 @@ export function calculateCookEarnings(
         bookingId: booking.id,
         completedAt: booking.service_date,
         frequency: "one_time",
-        payoutAmount: Math.round(
-          (pricing.launchPrice * payoutPercentage) / 100,
-        ),
+        payoutAmount,
       });
       continue;
     }
 
     const completedDates = recurringCompletionDates(booking, asOf);
-    const perVisitAmount =
-      frequency === "monthly"
-        ? pricing.launchPrice
-        : pricing.launchPrice / Math.max(booking.weekdays?.length ?? 1, 1);
     for (const completedAt of completedDates) {
       entries.push({
         bookingId: booking.id,
         completedAt,
         frequency,
-        payoutAmount: Math.round((perVisitAmount * payoutPercentage) / 100),
+        payoutAmount,
       });
     }
   }
@@ -194,6 +217,71 @@ export function calculateCookEarnings(
     earnedAmount,
     pendingAmount,
     entries,
+  };
+}
+
+export function calculateVerifiedCookEarnings(
+  bookings: CustomerBooking[],
+  visits: CompletedEarningVisit[],
+  payoutPercentage: number,
+  verifiedVisitsFrom: Date,
+  asOf = new Date(),
+  basePrices: ServiceBasePrices = defaultServiceBasePrices,
+) {
+  const cutoff = verifiedVisitsFrom.getTime();
+  if (!Number.isFinite(cutoff) || !Number.isFinite(asOf.getTime())) {
+    throw new Error("Invalid earnings policy date.");
+  }
+
+  const bookingById = new Map(bookings.map((booking) => [booking.id, booking]));
+  const scheduled = calculateCookEarnings(
+    bookings,
+    payoutPercentage,
+    asOf,
+    basePrices,
+  );
+  const historicalEntries = scheduled.entries.filter((entry) => {
+    const booking = bookingById.get(entry.bookingId);
+    if (!booking) throw new Error("An earning is missing its booking.");
+    return indiaTimestamp(entry.completedAt, booking.start_time) < cutoff;
+  });
+  const entries: CookEarningEntry[] = [];
+  for (const visit of visits) {
+    const booking = bookingById.get(visit.booking_id);
+    if (!booking) throw new Error("A completed visit is missing its booking.");
+    if (
+      !visit.started_at ||
+      !visit.completed_at ||
+      new Date(visit.completed_at).getTime() > asOf.getTime() ||
+      indiaTimestamp(visit.service_date, booking.start_time) < cutoff
+    ) {
+      continue;
+    }
+    const frequency = getFrequency(booking);
+    entries.push({
+      bookingId: booking.id,
+      completedAt: visit.service_date,
+      frequency,
+      payoutAmount: getVisitPayout(
+        booking,
+        frequency,
+        payoutPercentage,
+        basePrices,
+      ),
+    });
+  }
+  entries.sort((left, right) =>
+    right.completedAt.localeCompare(left.completedAt),
+  );
+  return {
+    entries,
+    earnedAmount: entries.reduce((sum, entry) => sum + entry.payoutAmount, 0),
+    historicalEntries,
+    historicalAmount: historicalEntries.reduce(
+      (sum, entry) => sum + entry.payoutAmount,
+      0,
+    ),
+    pendingAmount: scheduled.pendingAmount,
   };
 }
 

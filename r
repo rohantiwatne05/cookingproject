@@ -26,4 +26,8 @@ Never silently substitute another cook. Notify the customer and obtain approval.
     One important privacy point: expose only appropriate cook profile information and protect household details from unauthorised access.
 
 
-5.
+5. building a dedicated service called:  RasoiGo Intelligent Scheduling Engine (RISE)
+
+6. Preferred Cook Commitment(PCC algorithm)
+
+7. If customer selects breakfat,lunch dinner and hight tea, how we handle that ,What are the pricing for that
