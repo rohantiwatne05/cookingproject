@@ -36,7 +36,9 @@ publicly. This override does not provide Supavisor's session-pooling endpoint.
 Email OTP is opt-in via the server-side `EMAIL_OTP_ENABLED` flag. Enable
 `LEGACY_PHONE_OTP_ENABLED` separately if phone users need the existing login
 option; enabling email does not migrate those identities. Admin email access
-requires an explicitly configured `ADMIN_EMAILS` allowlist.
+requires an explicitly configured `AdminEmails` stack parameter, passed to
+the application as `ADMIN_EMAILS`. Use a comma-separated list and grant access
+only to explicitly approved administrators.
 
 Staging SES in `ap-south-1` is sandboxed. The verified sender and the current
 SMTP IAM policy permit sending only to the verified staging address. Both a

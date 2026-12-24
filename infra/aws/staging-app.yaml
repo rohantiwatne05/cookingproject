@@ -41,6 +41,10 @@ Parameters:
     Type: String
     Default: "false"
     AllowedValues: ["true", "false"]
+  AdminEmails:
+    Type: String
+    Default: ""
+    NoEcho: true
 
 Resources:
   ExecutionSecretPolicy:
@@ -85,6 +89,8 @@ Resources:
               Value: !Ref EmailOtpEnabled
             - Name: LEGACY_PHONE_OTP_ENABLED
               Value: !Ref LegacyPhoneOtpEnabled
+            - Name: ADMIN_EMAILS
+              Value: !Ref AdminEmails
           Secrets:
             - Name: SUPABASE_SERVICE_ROLE_KEY
               ValueFrom: !Ref ServiceRoleSecretArn
