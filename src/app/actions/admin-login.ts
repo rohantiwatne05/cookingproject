@@ -56,7 +56,10 @@ export async function signInAdmin(
     return { message: "We couldn't start your session. Please try again." };
   }
 
-  if (!isAdminEmail(result.data.user.email)) {
+  if (
+    !result.data.user.email_confirmed_at ||
+    !isAdminEmail(result.data.user.email)
+  ) {
     const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) {
       throw new Error("Unable to close this non-admin session.", {

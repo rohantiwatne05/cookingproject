@@ -44,16 +44,19 @@ export type Database = {
         Row: {
           user_id: string;
           full_name: string;
+          contact_phone: string | null;
           created_at: string;
         };
         Insert: {
           user_id: string;
           full_name: string;
+          contact_phone?: string | null;
           created_at?: string;
         };
         Update: {
           user_id?: string;
           full_name?: string;
+          contact_phone?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -286,6 +289,57 @@ export type Database = {
         Update: {
           id?: boolean;
           verified_visits_from?: string;
+        };
+        Relationships: [];
+      };
+      visit_duration_rule_versions: {
+        Row: {
+          version: number;
+          active: boolean;
+          published_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          version?: never;
+          active?: boolean;
+          published_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          version?: never;
+          active?: boolean;
+          published_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      visit_duration_rules: {
+        Row: {
+          id: string;
+          version: number;
+          min_people: number;
+          max_people: number;
+          dish_count: number;
+          duration_minutes: number;
+          is_exact_match: boolean;
+        };
+        Insert: {
+          id?: string;
+          version: number;
+          min_people: number;
+          max_people: number;
+          dish_count: number;
+          duration_minutes: number;
+          is_exact_match?: boolean;
+        };
+        Update: {
+          id?: string;
+          version?: number;
+          min_people?: number;
+          max_people?: number;
+          dish_count?: number;
+          duration_minutes?: number;
+          is_exact_match?: boolean;
         };
         Relationships: [];
       };
@@ -525,6 +579,60 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      calculate_rise_cooking_price: {
+        Args: {
+          p_plan: string;
+          p_total_cooking_minutes: number;
+        };
+        Returns: {
+          status: string;
+          hourly_rate: number | null;
+          price_rupees: number | null;
+        }[];
+      };
+      calculate_rise_subscription_period: {
+        Args: {
+          p_start_date: string;
+          p_frequency: string;
+          p_period_index: number;
+        };
+        Returns: {
+          period_start: string;
+          period_end_exclusive: string;
+        }[];
+      };
+      calculate_cook_daily_workload: {
+        Args: {
+          p_cooking_minutes: number;
+          p_travel_minutes: number;
+          p_buffer_minutes: number;
+        };
+        Returns: {
+          capacity_minutes: number;
+          total_workload_minutes: number;
+          remaining_minutes: number;
+          within_capacity: boolean;
+        }[];
+      };
+      calculate_visit_duration: {
+        Args: {
+          p_household_size: number;
+          p_dish_count: number;
+        };
+        Returns: {
+          status: string;
+          duration_minutes: number | null;
+          duration_rule_id: string | null;
+          duration_rule_version: number;
+        }[];
+      };
+      publish_visit_duration_rules: {
+        Args: {
+          p_rules: Json;
+          p_published_by: string | null;
+        };
+        Returns: number;
+      };
       set_default_customer_address: {
         Args: { address_id: string };
         Returns: undefined;

@@ -3,6 +3,7 @@ import { AdminCustomers } from "@/components/portals/admin-customers";
 import { AdminBookings } from "@/components/portals/admin-bookings";
 import { AdminPayoutSettings } from "@/components/portals/admin-payout-settings";
 import { AdminServicePricing } from "@/components/portals/admin-service-pricing";
+import { AdminRisePricing } from "@/components/portals/admin-rise-pricing";
 import { AdminRecordPayout } from "@/components/portals/admin-record-payout";
 import { AdminServiceAreas } from "@/components/portals/admin-service-areas";
 import { AdminSupportRequests } from "@/components/portals/admin-support-requests";
@@ -12,6 +13,7 @@ import { AdminCookReview } from "@/components/portals/admin-cook-review";
 import { PortalShell } from "@/components/portals/portal-shell";
 import { requireAdminSession } from "@/lib/supabase/admin-session";
 import { getServiceBasePrices } from "@/lib/service-pricing-settings";
+import { getRiseHourlyRates } from "@/lib/rise-pricing-settings";
 
 const adminSections = new Set([
   "overview",
@@ -83,7 +85,10 @@ export default async function AdminSection({
   }
 
   if (section === "pricing") {
-    const initialPrices = await getServiceBasePrices(admin);
+    const [initialPrices, riseRates] = await Promise.all([
+      getServiceBasePrices(admin),
+      getRiseHourlyRates(admin),
+    ]);
 
     return (
       <PortalShell kind="admin" section="pricing">
@@ -93,6 +98,7 @@ export default async function AdminSection({
           unchanged.
         </p>
         <AdminServicePricing initialPrices={initialPrices} />
+        <AdminRisePricing rates={riseRates} />
       </PortalShell>
     );
   }

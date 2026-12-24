@@ -101,6 +101,25 @@ For admin application review, also copy the local `SERVICE_ROLE_KEY` from `pnpm 
 
 New customer and cook accounts verify their mobile number with a one-time code. Cook approval accepts either an existing confirmed email or a verified phone. Existing email/password accounts can continue using the temporary fallback on their sign-in page; their existing records and IDs are not replaced.
 
+### Email OTP migration (in progress)
+
+The email OTP server actions and nullable customer contact-phone field are a
+first step only: the sign-in and registration screens still use the current
+phone flow. Email OTP is not ready for use yet, and no SES delivery is configured.
+Existing local accounts are retained.
+
+Before enabling email OTP, configure Supabase Auth email confirmations and
+include `{{ .Token }}` in both the confirmation and magic-link email templates.
+Local `auth.email.enable_confirmations` is currently `false`: with confirmations
+disabled, new sign-ups are automatically confirmed without a confirmation email.
+Changing it requires restarting local Supabase; verify the complete flow with
+Inbucket and existing accounts before making that change. For production,
+configure SES SMTP credentials as server-only secrets in the self-hosted Auth
+service, never in the browser or a committed file. Verify the sender identity;
+SES sandbox accounts can send only to verified recipients until production
+access is granted in the relevant AWS Region. Do not copy local fixed phone
+codes or placeholder provider settings into production.
+
 Apply migrations and development seed data:
 
 ```powershell

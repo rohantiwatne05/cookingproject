@@ -37,7 +37,7 @@ export async function requireAdminSession() {
 
   if (!data.user) redirect("/admin/login");
   if (
-    !isAdminEmail(data.user.email) &&
+    !(data.user.email_confirmed_at && isAdminEmail(data.user.email)) &&
     !(data.user.phone_confirmed_at && isAdminPhone(data.user.phone))
   ) {
     redirect("/admin/login?access=denied");

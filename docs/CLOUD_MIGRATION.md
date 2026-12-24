@@ -1,6 +1,79 @@
-# Cloud migration options (future phase)
+# AWS migration and deployment
 
-No cloud resources or deployment pipelines are part of Phase 1. The application is designed to run locally first and can be evaluated for AWS or another provider only after local development and testing are successful.
+The application remains local-first. The GitHub Actions staging pipeline
+builds the Next.js container, pushes it to ECR and deploys an existing ECS
+Fargate service when the `release/2.0.0` branch is pushed. It does not create
+AWS infrastructure, deploy Supabase, apply database migrations or enable email OTP.
+
+## Staging deployment prerequisites
+
+1. Prepare a separate staging AWS environment with a budget and billing
+   alerts, ECR repository, ECS cluster, Fargate service, networking, load
+   balancer and TLS certificate. Set the task architecture to Linux x86-64.
+   The rolling-deployment service must have a desired count of at least one.
+   Configure its target group and health checks for port `3000` and
+   `/api/health`, plus an ECS deployment circuit breaker with rollback. Use
+   restricted security groups and CloudWatch logging.
+2. Deploy and secure a separate self-hosted Supabase staging stack and use an
+   HTTPS API URL reachable from both the app and users' browsers. Apply reviewed
+   migrations separately; do not copy local test accounts, development secrets,
+   fixed OTPs, placeholder SMS configuration or demo records to production.
+   Plan encrypted backups and test recovery before holding important data.
+3. Create an initial ECS task definition and service with a named application
+   container, port `3000`, task execution role and a bootstrap image. Its
+   desired count must be at least one even if the bootstrap image is initially
+   unhealthy. Configure server-only values such as `SUPABASE_SERVICE_ROLE_KEY`
+   as ECS secrets from AWS Secrets Manager or Systems Manager, and grant the
+   execution role access only to the required secrets. Set the admin allowlist
+   through the task definition. Never put the service-role key into GitHub
+   variables, Docker build arguments or browser code. The deployment workflow
+   preserves the existing task definition's secret references. Do not retain
+   bootstrap-specific command or entrypoint overrides on the app container;
+   they would override the new image's startup command.
+4. Configure GitHub's AWS OIDC provider and a dedicated IAM role for staging.
+   Restrict the role's trust to audience `sts.amazonaws.com` and the exact
+   repository's `staging` GitHub environment subject, matching its actual OIDC
+   subject format. In GitHub, create the `staging`    environment, restrict it to
+   the `release/2.0.0` branch, and configure required reviewers if available. Grant the
+   role only ECR push, ECS describe/register/deploy and `iam:PassRole`
+   permissions needed for this repository and the specific task roles.
+   `ecr:GetAuthorizationToken` and `ecs:RegisterTaskDefinition` require `*`
+   resources; scope other permissions wherever AWS supports it. See
+   [GitHub's AWS OIDC guide](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
+   and the [ECS deployment action's permissions](https://github.com/aws-actions/amazon-ecs-deploy-task-definition#permissions).
+5. Add these **environment variables** to the GitHub `staging` environment:
+
+   | Variable | Value |
+   | --- | --- |
+   | `AWS_REGION` | AWS Region containing the staging resources |
+   | `AWS_ROLE_ARN` | ARN of the staging GitHub OIDC role |
+   | `ECR_REPOSITORY` | Existing ECR repository name |
+   | `ECS_CLUSTER` | Existing ECS cluster name |
+   | `ECS_SERVICE` | Existing rolling-deployment ECS service name |
+   | `ECS_CONTAINER_NAME` | Application container name in its current task definition |
+   | `NEXT_PUBLIC_SUPABASE_URL` | Browser-reachable staging Supabase HTTPS URL |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Staging Supabase public anon key, not the service-role key |
+
+6. After configuring the infrastructure and GitHub environment, push reviewed
+   changes to `release/2.0.0`. **Deploy AWS staging** runs CI, builds an x86-64 image,
+   smoke-tests its health endpoint and home page, pushes a uniquely tagged image,
+   deploys the current service task definition with the new image and checks the
+   resulting service. If ECS rolls back, the final task-definition check fails.
+   Independently verify the public staging URL, authenticated flows, logs and
+   load-balancer health before treating the deployment as successful.
+
+`NEXT_PUBLIC_*` values are embedded into the browser bundle at build time and
+also set in the ECS container for server-side requests. Use staging values only:
+build a separate image for production. The workflow does not deploy production.
+Because app tasks have independent ephemeral filesystem caches, evaluate Next.js
+cache coordination before scaling to multiple instances or using ISR. During
+rolling deployments, old browser sessions may need a reload after an app update.
+The health endpoint verifies the app process, not Supabase availability.
+
+For initial setup, an ECS service needs a valid bootstrap task definition even
+before the first pipeline run. The bootstrap image and any temporary staging
+access must not be exposed as the production application. ECS, load balancers,
+networking, storage and logs can incur charges even when idle.
 
 ## PostgreSQL and Supabase
 
@@ -26,4 +99,4 @@ There are no background jobs in Phase 1. If cook assignment, notifications, or r
 - Select a hosting, database, identity, and storage provider based on operational requirements.
 - Review threat model, RLS, authentication settings, secrets, retention, and India privacy/legal obligations.
 - Test migration, backup restore, rollback, health checks, and recovery from a clean checkout.
-- Configure CI/CD only after local and staging tests pass; this phase intentionally adds CI validation but no cloud deployment workflow.
+- Configure and verify the staging deployment workflow before adding a separate production deployment.
