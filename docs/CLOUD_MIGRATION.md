@@ -73,8 +73,9 @@ older image.
    the `release/2.0.0` branch, and configure required reviewers if available. Grant the
    role only ECR push, ECS describe/register/deploy and `iam:PassRole`
    permissions needed for this repository and the specific task roles.
-   `ecr:GetAuthorizationToken` and `ecs:RegisterTaskDefinition` require `*`
-   resources; scope other permissions wherever AWS supports it. See
+   `ecr:GetAuthorizationToken`, `ecs:RegisterTaskDefinition` and
+   `ecs:DescribeTaskDefinition` require `*` resources; scope other permissions
+   wherever AWS supports it. See
    [GitHub's AWS OIDC guide](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
    and the [ECS deployment action's permissions](https://github.com/aws-actions/amazon-ecs-deploy-task-definition#permissions).
 5. Add these **environment variables** to the GitHub `staging` environment:
