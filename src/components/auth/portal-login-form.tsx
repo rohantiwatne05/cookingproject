@@ -6,14 +6,25 @@ import { ArrowRight, LoaderCircle } from "lucide-react";
 import { signInCook, type PortalLoginState } from "@/app/actions/cook-login";
 import { signInAdmin } from "@/app/actions/admin-login";
 import { PhoneOtpFlow } from "@/components/auth/phone-otp-flow";
+import { EmailOtpFlow } from "@/components/auth/email-otp-flow";
 
 const initialState: PortalLoginState = {};
 const inputClassName = "rg-field mt-2";
 
-export function PortalLoginForm({ portal }: { portal: "cook" | "admin" }) {
+export function PortalLoginForm({
+  portal,
+  emailOtpEnabled = false,
+  legacyPhoneOtpEnabled = false,
+}: {
+  portal: "cook" | "admin";
+  emailOtpEnabled?: boolean;
+  legacyPhoneOtpEnabled?: boolean;
+}) {
   const actionHandler = portal === "cook" ? signInCook : signInAdmin;
   const [state, action, pending] = useActionState(actionHandler, initialState);
   const [useLegacyLogin, setUseLegacyLogin] = useState(false);
+  const [usePhoneLogin, setUsePhoneLogin] = useState(false);
+  const useEmailOtp = emailOtpEnabled && !usePhoneLogin;
   const title = portal === "cook" ? "Cook sign in" : "Admin sign in";
 
   return (
@@ -28,9 +39,11 @@ export function PortalLoginForm({ portal }: { portal: "cook" | "admin" }) {
         <p className="text-muted-foreground mt-4 max-w-lg leading-relaxed">
           {useLegacyLogin
             ? "Use your email and password to access an older RasoiGo account."
-            : portal === "cook"
-              ? "Enter the mobile number used for your cook application. We’ll send you a WhatsApp sign-in code."
-              : "Sign in with a verified mobile number on the server-side admin allowlist."}
+            : useEmailOtp
+              ? "Enter your email address and we’ll send you a one-time sign-in code."
+              : portal === "cook"
+                ? "Enter the mobile number used for your cook application. We’ll send you a WhatsApp sign-in code."
+                : "Sign in with a verified mobile number on the server-side admin allowlist."}
         </p>
 
         {useLegacyLogin ? (
@@ -112,10 +125,23 @@ export function PortalLoginForm({ portal }: { portal: "cook" | "admin" }) {
               )}
             </button>
           </form>
+        ) : useEmailOtp ? (
+          <EmailOtpFlow role={portal} flow="login" />
         ) : (
           <PhoneOtpFlow role={portal} flow="login" />
         )}
 
+        {emailOtpEnabled && legacyPhoneOtpEnabled && !useLegacyLogin && (
+          <button
+            type="button"
+            onClick={() => setUsePhoneLogin((current) => !current)}
+            className="text-primary mt-5 min-h-11 font-bold underline underline-offset-4"
+          >
+            {usePhoneLogin
+              ? "Use an email code instead"
+              : "Existing account? Use a WhatsApp code"}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setUseLegacyLogin((current) => !current)}
@@ -153,7 +179,11 @@ export function PortalLoginForm({ portal }: { portal: "cook" | "admin" }) {
           <p className="text-on-primary-soft mt-5 leading-relaxed">
             {portal === "cook"
               ? "New cook accounts remain pending until the RasoiGo team completes its review."
-              : "OTP sign-in is limited to numbers in ADMIN_PHONES. Existing admins can use the temporary email/password option."}
+              : emailOtpEnabled
+                ? legacyPhoneOtpEnabled
+                  ? "Admin access is limited to verified, allowlisted email addresses or mobile numbers."
+                  : "Admin access is limited to verified, allowlisted email addresses."
+                : "OTP sign-in is limited to numbers in ADMIN_PHONES. Existing admins can use the temporary email/password option."}
           </p>
         </div>
       </aside>

@@ -3,10 +3,17 @@
 import Link from "next/link";
 import { Check, LockKeyhole } from "lucide-react";
 import { PhoneOtpFlow } from "@/components/auth/phone-otp-flow";
+import { EmailOtpFlow } from "@/components/auth/email-otp-flow";
+import type { EmailAuthState } from "@/app/actions/email-auth";
 
 const fieldClassName = "rg-field mt-2";
 
-export function CustomerRegistrationForm() {
+export function CustomerRegistrationForm({
+  emailOtpEnabled = false,
+}: {
+  emailOtpEnabled?: boolean;
+}) {
+  const OtpFlow = emailOtpEnabled ? EmailOtpFlow : PhoneOtpFlow;
   return (
     <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
       <section className="rg-surface p-6 sm:p-10">
@@ -17,12 +24,13 @@ export function CustomerRegistrationForm() {
           Let’s find what works for your home.
         </h1>
         <p className="text-muted-foreground mt-4 max-w-lg leading-relaxed">
-          Create an account with your mobile number. We&apos;ll send a one-time
-          WhatsApp code to verify it.
+          {emailOtpEnabled
+            ? "Create an account with your email and mobile number. We'll send a one-time code to your email."
+            : "Create an account with your mobile number. We'll send a one-time WhatsApp code to verify it."}
         </p>
 
-        <PhoneOtpFlow role="customer" flow="register">
-          {(state) => {
+        <OtpFlow role="customer" flow="register">
+          {(state: EmailAuthState) => {
             const nameError = state.fieldErrors?.fullName?.[0];
             return (
               <div>
@@ -50,7 +58,7 @@ export function CustomerRegistrationForm() {
               </div>
             );
           }}
-        </PhoneOtpFlow>
+        </OtpFlow>
 
         <p className="text-muted-foreground mt-5 text-sm">
           Already have an account?{" "}
@@ -78,7 +86,9 @@ export function CustomerRegistrationForm() {
           <ul className="text-on-primary-soft mt-7 space-y-4 text-sm leading-relaxed">
             <li className="flex items-start gap-3">
               <Check size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
-              Sign in securely with a code sent to your WhatsApp.
+              {emailOtpEnabled
+                ? "Sign in securely with a code sent to your email."
+                : "Sign in securely with a code sent to your WhatsApp."}
             </li>
             <li className="flex items-start gap-3">
               <Check size={18} aria-hidden="true" className="mt-0.5 shrink-0" />

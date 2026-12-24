@@ -33,6 +33,14 @@ Parameters:
   BootstrapImage:
     Type: String
     Default: public.ecr.aws/docker/library/nginx:stable-alpine
+  EmailOtpEnabled:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+  LegacyPhoneOtpEnabled:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
 
 Resources:
   ExecutionSecretPolicy:
@@ -73,6 +81,10 @@ Resources:
               Value: !Ref SupabaseUrl
             - Name: NEXT_PUBLIC_SUPABASE_ANON_KEY
               Value: !Ref SupabaseAnonKey
+            - Name: EMAIL_OTP_ENABLED
+              Value: !Ref EmailOtpEnabled
+            - Name: LEGACY_PHONE_OTP_ENABLED
+              Value: !Ref LegacyPhoneOtpEnabled
           Secrets:
             - Name: SUPABASE_SERVICE_ROLE_KEY
               ValueFrom: !Ref ServiceRoleSecretArn

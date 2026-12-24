@@ -1,0 +1,42 @@
+services:
+  auth:
+    depends_on:
+      rasoigo-auth-templates:
+        condition: service_healthy
+    environment:
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://rasoigo-auth-templates:8001/email-otp.html
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://rasoigo-auth-templates:8001/email-otp.html
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Your RasoiGo verification code
+      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: Your RasoiGo sign-in code
+      GOTRUE_MAILER_OTP_LENGTH: "6"
+      GOTRUE_SMTP_MAX_FREQUENCY: 60s
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: "10"
+
+  rasoigo-auth-templates:
+    image: python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - python
+      - -m
+      - http.server
+      - "8001"
+      - --directory
+      - /templates
+      - --bind
+      - 0.0.0.0
+    volumes:
+      - ./volumes/rasoigo-templates:/templates:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; assert b'{{ .Token }}' in urllib.request.urlopen('http://127.0.0.1:8001/email-otp.html', timeout=2).read()"
+      interval: 10s
+      timeout: 5s
+      retries: 3

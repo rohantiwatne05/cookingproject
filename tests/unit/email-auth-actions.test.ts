@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { createClientMock, isAdminEmailMock } = vi.hoisted(() => ({
   createClientMock: vi.fn(),
@@ -10,7 +10,11 @@ vi.mock("@/lib/supabase/admin-session", () => ({
   isAdminEmail: isAdminEmailMock,
 }));
 
-import { sendEmailOtp, verifyEmailOtp } from "@/app/actions/email-auth";
+import {
+  resendEmailOtp,
+  sendEmailOtp,
+  verifyEmailOtp,
+} from "@/app/actions/email-auth";
 
 function createSupabaseMock({
   requestError = null,
@@ -60,9 +64,23 @@ function form() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.stubEnv("EMAIL_OTP_ENABLED", "true");
 });
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("email OTP actions", () => {
+  it("does not call Supabase while email OTP is disabled", async () => {
+    vi.stubEnv("EMAIL_OTP_ENABLED", "false");
+    expect(await sendEmailOtp("customer", "login", {}, form())).toMatchObject({
+      status: "error",
+    });
+    expect(await verifyEmailOtp("customer", "login", {}, form())).toMatchObject({
+      status: "error",
+    });
+    expect(createClientMock).not.toHaveBeenCalled();
+  });
+
   it("requests customer registration using email and stores phone as contact metadata", async () => {
     const supabase = createSupabaseMock();
     createClientMock.mockResolvedValue(supabase);
@@ -85,9 +103,11 @@ describe("email OTP actions", () => {
     });
   });
 
-  it("does not reveal a missing account when login creation is disabled", async () => {
+  it.each(["signup_disabled", "otp_disabled", "user_not_found"])(
+    "does not reveal a missing account when Supabase returns %s",
+    async (code) => {
     const supabase = createSupabaseMock({
-      requestError: { code: "signup_disabled" },
+      requestError: { code },
     });
     createClientMock.mockResolvedValue(supabase);
     expect(await sendEmailOtp("customer", "login", {}, form())).toMatchObject({
@@ -96,6 +116,44 @@ describe("email OTP actions", () => {
     expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith({
       email: "person@example.test",
       options: { shouldCreateUser: false },
+    });
+    },
+  );
+
+  it("resends without creating a user or replacing registration details", async () => {
+    const supabase = createSupabaseMock();
+    createClientMock.mockResolvedValue(supabase);
+    expect(await resendEmailOtp("cook", {}, form())).toMatchObject({
+      status: "sent",
+      email: "person@example.test",
+    });
+    expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith({
+      email: "person@example.test",
+      options: { shouldCreateUser: false },
+    });
+  });
+
+  it("saves a cook's phone as contact metadata rather than a phone identity", async () => {
+    const supabase = createSupabaseMock();
+    createClientMock.mockResolvedValue(supabase);
+    const data = form();
+    data.set("supportedCuisines", "Maharashtrian");
+    data.set("servicePostalCodes", "411001");
+    data.set("availableWeekdays", "1");
+    data.set("availableFrom", "09:00");
+    data.set("availableTo", "17:00");
+    expect(await sendEmailOtp("cook", "register", {}, data)).toMatchObject({
+      status: "sent",
+    });
+    expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith({
+      email: "person@example.test",
+      options: {
+        shouldCreateUser: true,
+        data: expect.objectContaining({
+          account_type: "cook",
+          phone: "+919876543210",
+        }),
+      },
     });
   });
 

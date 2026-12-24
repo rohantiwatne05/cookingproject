@@ -1,0 +1,5 @@
+services:
+  auth:
+    environment:
+      GOTRUE_HOOK_BEFORE_USER_CREATED_ENABLED: "true"
+      GOTRUE_HOOK_BEFORE_USER_CREATED_URI: pg-functions://postgres/rasoigo_staging/restrict_signup

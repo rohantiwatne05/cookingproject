@@ -71,16 +71,18 @@ export function IndianMobileInput({
   );
 }
 
-function OtpCodeInput({
+export function OtpCodeInput({
   id,
   initialValue,
   hintId,
   error,
+  hint = "Enter the code sent to your WhatsApp.",
 }: {
   id: string;
   initialValue: string;
   hintId: string;
   error?: string;
+  hint?: string;
 }) {
   const [digits, setDigits] = useState(() =>
     Array.from({ length: otpLength }, (_, index) => initialValue[index] ?? ""),
@@ -123,7 +125,7 @@ function OtpCodeInput({
     <fieldset>
       <legend className="text-sm font-bold">6-digit code</legend>
       <input type="hidden" name="token" value={digits.join("")} />
-      <div className="mt-2 flex gap-1.5 sm:gap-2">
+      <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1.5 sm:flex sm:gap-2">
         {digits.map((digit, index) => (
           <input
             key={`${id}-${index}`}
@@ -157,12 +159,12 @@ function OtpCodeInput({
                 }
               }
             }}
-            className="rg-field size-10 min-h-10 p-0 text-center text-lg font-bold tracking-wider sm:size-12 sm:min-h-12"
+            className="rg-field min-h-11 w-full p-0 text-center text-lg font-bold tracking-wider sm:size-12 sm:min-h-12"
           />
         ))}
       </div>
       <p id={hintId} className="text-muted-foreground mt-2 text-sm">
-        Enter the code sent to your WhatsApp.
+        {hint}
       </p>
       {error && (
         <p id={`${id}-error`} className="mt-1 text-sm text-red-800">
@@ -173,7 +175,7 @@ function OtpCodeInput({
   );
 }
 
-function getFormValues(formData: FormData) {
+export function getFormValues(formData: FormData) {
   const values: Record<string, string[]> = {};
   formData.forEach((value, name) => {
     if (typeof value !== "string") return;

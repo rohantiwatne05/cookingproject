@@ -99,26 +99,38 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<local anon key shown by Supabase CLI>
 
 For admin application review, also copy the local `SERVICE_ROLE_KEY` from `pnpm db:status` to `SUPABASE_SERVICE_ROLE_KEY`. Set `ADMIN_PHONES` in `.env.local` to a comma-separated list of administrator phone numbers in E.164 format (for example `+919876543210`). OTP requests are sent only to these numbers. The corresponding admin Auth users must have those phone numbers added to their Supabase accounts. For a fixed local OTP, add the number under `[auth.sms.test_otp]` in `supabase/config.toml` as well, then restart local Supabase and the Next.js dev server. `ADMIN_EMAILS` remains a temporary fallback for existing email/password admin accounts. Leave both allowlists empty to deny admin access. The service-role key is server-only: never use a `NEXT_PUBLIC_` name or commit it. Do not copy a production key here, and do not commit `.env.local`.
 
-New customer and cook accounts verify their mobile number with a one-time code. Cook approval accepts either an existing confirmed email or a verified phone. Existing email/password accounts can continue using the temporary fallback on their sign-in page; their existing records and IDs are not replaced.
+By default, new customer and cook accounts use phone OTP. Cook approval accepts
+either a confirmed email or a verified phone. Existing email/password accounts
+can continue using the temporary fallback; existing records and IDs are not
+replaced.
 
-### Email OTP migration (in progress)
+### Email OTP
 
-The email OTP server actions and nullable customer contact-phone field are a
-first step only: the sign-in and registration screens still use the current
-phone flow. Email OTP is not ready for use yet, and no SES delivery is configured.
-Existing local accounts are retained.
+Set `EMAIL_OTP_ENABLED=true` in `.env.local` and restart the website to use
+email OTP for customer and cook registration and for customer, cook, and admin
+sign-in. Registration collects a mobile number for contact, but does not
+verify that number. Admin email sign-in still requires `ADMIN_EMAILS`. Set
+`LEGACY_PHONE_OTP_ENABLED=true` as well if existing phone users need the phone
+sign-in option. Both flags default to `false`; existing users are not migrated
+automatically.
 
-Before enabling email OTP, configure Supabase Auth email confirmations and
-include `{{ .Token }}` in both the confirmation and magic-link email templates.
-Local `auth.email.enable_confirmations` is currently `false`: with confirmations
-disabled, new sign-ups are automatically confirmed without a confirmation email.
-Changing it requires restarting local Supabase; verify the complete flow with
-Inbucket and existing accounts before making that change. For production,
-configure SES SMTP credentials as server-only secrets in the self-hosted Auth
-service, never in the browser or a committed file. Verify the sender identity;
-SES sandbox accounts can send only to verified recipients until production
-access is granted in the relevant AWS Region. Do not copy local fixed phone
-codes or placeholder provider settings into production.
+Local Auth enables email confirmation and uses six-digit codes in both the
+confirmation and magic-link templates. Restart local Supabase after changing
+`supabase/config.toml` or the template; restarting does not require a database
+reset. Open the local email capture service at http://127.0.0.1:54324 to read
+codes. For an automated local test with an isolated temporary account, start
+Supabase and run the following in PowerShell:
+
+```powershell
+$env:EMAIL_OTP_ENABLED = "true"
+$env:RUN_LOCAL_EMAIL_OTP_E2E = "1"
+pnpm exec playwright test tests/e2e/email-auth.spec.ts
+```
+
+The test needs a website server using the same flag, local Docker and Supabase;
+it removes only its own test accounts and messages. The test includes a
+60-second resend cooldown. See [CLOUD_MIGRATION.md](./CLOUD_MIGRATION.md) for
+staging SES restrictions and activation prerequisites.
 
 Apply migrations and development seed data:
 

@@ -31,6 +31,43 @@ session-dependent operations and migrations, for example
 `docker compose exec db psql -U postgres -d postgres`. Do not expose PostgreSQL
 publicly. This override does not provide Supavisor's session-pooling endpoint.
 
+### Email OTP staging rollout
+
+Email OTP is opt-in via the server-side `EMAIL_OTP_ENABLED` flag. Enable
+`LEGACY_PHONE_OTP_ENABLED` separately if phone users need the existing login
+option; enabling email does not migrate those identities. Admin email access
+requires an explicitly configured `ADMIN_EMAILS` allowlist.
+
+Staging SES in `ap-south-1` is sandboxed. The verified sender and the current
+SMTP IAM policy permit sending only to the verified staging address. Both a
+test email and an Auth verification email have been received. Arbitrary users
+cannot receive codes until SES production access is granted or their addresses
+are verified, and the SMTP policy is intentionally broadened. Use a verified
+domain and appropriate sender authentication for production.
+
+SMTP credentials are in AWS Secrets Manager and the staging host's restricted
+environment file; never print them or place them in source, build arguments,
+browser configuration, or logs. The shared OTP template and
+`infra/aws/supabase-email-otp.override.yaml` are installed on the host's
+private Docker network; the existing PgBouncer override must remain enabled.
+The pinned Auth version supports SMTP STARTTLS on port 587.
+
+For the sandbox-only rollout, `infra/aws/staging-email-signup-hook.sql`
+installs a staging-only Auth hook and allowlist; run it with psql's
+`allowed_email` variable set to the verified address. Apply
+`infra/aws/supabase-staging-signup.override.yaml` after installing the hook.
+The hook rejects other addresses even if they access Auth directly. The
+allowlist, SES sandbox and SMTP IAM policy must all be updated deliberately
+before adding other testers. Remove or replace this staging-only hook when
+public registration is ready.
+
+Deploy the reviewed application image and configure `EmailOtpEnabled` in the
+ECS stack, preserving the currently deployed image and desired count. Keep
+public sign-up disabled until the hook is active and tested, then enable email
+and sign-up in staging Auth. Verify registration and sign-in using the
+approved recipient, service health, and logs without exposing codes or
+credentials. Never create an administrator without explicit authorization.
+
 The ECS service template is `infra/aws/staging-app.yaml`. Its initial desired
 count is zero so CloudFormation can create the service before an application
 image exists. The bootstrap image is not the application and cannot pass the

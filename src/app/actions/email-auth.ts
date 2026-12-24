@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isAdminEmail } from "@/lib/supabase/admin-session";
 import { cookApplicationSchema } from "@/lib/validation/cook-application";
 import { customerPhoneRegistrationSchema } from "@/lib/validation/phone-auth";
+import { validateEnvironment } from "@/lib/validation/environment";
 
 const roleSchema = z.enum(["customer", "cook", "admin"]);
 const flowSchema = z.enum(["login", "register"]);
@@ -23,6 +24,8 @@ export type EmailAuthState = {
   email?: string;
   message?: string;
   fieldErrors?: Record<string, string[] | undefined>;
+  formKey?: number;
+  formValues?: Record<string, string[]>;
   redirectTo?:
     | "/customer/profile"
     | "/customer/dashboard"
@@ -51,6 +54,10 @@ export async function sendEmailOtp(
   _previousState: EmailAuthState,
   formData: FormData,
 ): Promise<EmailAuthState> {
+  if (validateEnvironment().EMAIL_OTP_ENABLED !== "true") {
+    return { status: "error", message: "Email sign-in is not available yet." };
+  }
+
   const role = roleSchema.safeParse(roleInput);
   const flow = flowSchema.safeParse(flowInput);
   const email = emailSchema.safeParse(formData.get("email"));
@@ -154,6 +161,7 @@ export async function sendEmailOtp(
     }
     if (
       result.error.code !== "signup_disabled" &&
+      result.error.code !== "otp_disabled" &&
       result.error.code !== "user_not_found"
     ) {
       return {
@@ -163,6 +171,14 @@ export async function sendEmailOtp(
     }
   }
   return { status: "sent", email: email.data, message: sentMessage };
+}
+
+export async function resendEmailOtp(
+  roleInput: unknown,
+  previousState: EmailAuthState,
+  formData: FormData,
+): Promise<EmailAuthState> {
+  return sendEmailOtp(roleInput, "login", previousState, formData);
 }
 
 async function closeSession(
@@ -182,6 +198,10 @@ export async function verifyEmailOtp(
   _previousState: EmailAuthState,
   formData: FormData,
 ): Promise<EmailAuthState> {
+  if (validateEnvironment().EMAIL_OTP_ENABLED !== "true") {
+    return { status: "error", message: "Email sign-in is not available yet." };
+  }
+
   const role = roleSchema.safeParse(roleInput);
   const flow = flowSchema.safeParse(flowInput);
   const email = emailSchema.safeParse(formData.get("email"));

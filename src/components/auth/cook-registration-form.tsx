@@ -5,6 +5,8 @@ import {
   IndianMobileInput,
   PhoneOtpFlow,
 } from "@/components/auth/phone-otp-flow";
+import { EmailOtpFlow } from "@/components/auth/email-otp-flow";
+import type { EmailAuthState } from "@/app/actions/email-auth";
 import { cookCuisines, cookWeekdays } from "@/lib/validation/cook-application";
 
 const inputClassName = "rg-field mt-2";
@@ -17,7 +19,12 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   ) : null;
 }
 
-export function CookRegistrationForm() {
+export function CookRegistrationForm({
+  emailOtpEnabled = false,
+}: {
+  emailOtpEnabled?: boolean;
+}) {
+  const OtpFlow = emailOtpEnabled ? EmailOtpFlow : PhoneOtpFlow;
   return (
     <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:gap-16">
       <section className="lg:sticky lg:top-8">
@@ -43,13 +50,13 @@ export function CookRegistrationForm() {
         </p>
       </section>
 
-      <PhoneOtpFlow
+      <OtpFlow
         role="cook"
         flow="register"
         includePhoneField={false}
         formClassName="rg-surface space-y-7 p-5 sm:p-8"
       >
-        {(state) => {
+        {(state: EmailAuthState) => {
           const errors = state.fieldErrors ?? {};
           const values = state.formValues ?? {};
           const value = (name: string) => values[name]?.[0] ?? "";
@@ -308,13 +315,15 @@ export function CookRegistrationForm() {
               </fieldset>
 
               <p className="text-muted-foreground text-sm leading-relaxed">
-                We&apos;ll verify your phone before creating your application.
+                {emailOtpEnabled
+                  ? "We'll verify your email. Your mobile number is for contact and is not verified."
+                  : "We'll verify your phone before creating your application."}{" "}
                 New profiles stay private and inactive while being reviewed.
               </p>
             </>
           );
         }}
-      </PhoneOtpFlow>
+      </OtpFlow>
     </div>
   );
 }
