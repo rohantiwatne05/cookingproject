@@ -17,6 +17,30 @@ when the instance is terminated. Retention is not a backup: set up and test
 database and file backup and recovery before storing important data. A stopped
 instance's disk and the load balancer can continue to incur charges.
 
+For this staging deployment, Supabase's documented legacy-key mode is used
+with newly generated credentials; the optional asymmetric-key helper is not
+run. Keep all signing and service-role keys server-only. Registration remains
+disabled until an authentication delivery method is configured and tested.
+
+The staging host uses Supabase's PgBouncer override in transaction mode instead
+of Supavisor. In the Supabase Docker directory, `.env` sets
+`COMPOSE_FILE=docker-compose.yml:docker-compose.pgbouncer.yml` so subsequent
+Compose operations retain that choice. Transaction pooling does not preserve
+session state between transactions; use a direct database connection for
+session-dependent operations and migrations, for example
+`docker compose exec db psql -U postgres -d postgres`. Do not expose PostgreSQL
+publicly. This override does not provide Supavisor's session-pooling endpoint.
+
+The ECS service template is `infra/aws/staging-app.yaml`. Its initial desired
+count is zero so CloudFormation can create the service before an application
+image exists. The bootstrap image is not the application and cannot pass the
+app health check. Scale the service to one immediately before the first
+pipeline run; after a successful deployment, update the stack's `DesiredCount`
+and `BootstrapImage` parameters to match the running service and image.
+The deployment workflow updates the service outside CloudFormation, so before
+later stack updates, use the currently deployed image to avoid restoring an
+older image.
+
 ## Staging deployment prerequisites
 
 1. Prepare a separate staging AWS environment with a budget and billing

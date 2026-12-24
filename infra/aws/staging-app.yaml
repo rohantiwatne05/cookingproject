@@ -1,0 +1,119 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Staging ECS task and service for RasoiGo
+
+Parameters:
+  ClusterName:
+    Type: String
+    Default: rasoigo-staging
+  AppTargetGroupArn:
+    Type: String
+  AppSecurityGroup:
+    Type: AWS::EC2::SecurityGroup::Id
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet::Id
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet::Id
+  ExecutionRoleName:
+    Type: String
+  ExecutionRoleArn:
+    Type: String
+  TaskRoleArn:
+    Type: String
+  ServiceRoleSecretArn:
+    Type: String
+  SupabaseUrl:
+    Type: String
+  SupabaseAnonKey:
+    Type: String
+    NoEcho: true
+  DesiredCount:
+    Type: Number
+    Default: 0
+    MinValue: 0
+  BootstrapImage:
+    Type: String
+    Default: public.ecr.aws/docker/library/nginx:stable-alpine
+
+Resources:
+  ExecutionSecretPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: rasoigo-staging-read-supabase-service-key
+      Roles:
+        - !Ref ExecutionRoleName
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: secretsmanager:GetSecretValue
+            Resource: !Ref ServiceRoleSecretArn
+
+  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: rasoigo-staging
+      Cpu: "512"
+      Memory: "1024"
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      RuntimePlatform:
+        CpuArchitecture: X86_64
+        OperatingSystemFamily: LINUX
+      ExecutionRoleArn: !Ref ExecutionRoleArn
+      TaskRoleArn: !Ref TaskRoleArn
+      ContainerDefinitions:
+        - Name: rasoigo
+          Image: !Ref BootstrapImage
+          Essential: true
+          PortMappings:
+            - ContainerPort: 3000
+              Protocol: tcp
+          Environment:
+            - Name: NEXT_PUBLIC_SUPABASE_URL
+              Value: !Ref SupabaseUrl
+            - Name: NEXT_PUBLIC_SUPABASE_ANON_KEY
+              Value: !Ref SupabaseAnonKey
+          Secrets:
+            - Name: SUPABASE_SERVICE_ROLE_KEY
+              ValueFrom: !Ref ServiceRoleSecretArn
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: /ecs/rasoigo-staging
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: app
+
+  Service:
+    Type: AWS::ECS::Service
+    DependsOn: ExecutionSecretPolicy
+    Properties:
+      ServiceName: rasoigo-staging
+      Cluster: !Ref ClusterName
+      LaunchType: FARGATE
+      DesiredCount: !Ref DesiredCount
+      TaskDefinition: !Ref TaskDefinition
+      HealthCheckGracePeriodSeconds: 120
+      DeploymentConfiguration:
+        DeploymentCircuitBreaker:
+          Enable: true
+          Rollback: true
+        MaximumPercent: 200
+        MinimumHealthyPercent: 100
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          SecurityGroups:
+            - !Ref AppSecurityGroup
+          Subnets:
+            - !Ref PublicSubnetA
+            - !Ref PublicSubnetB
+      LoadBalancers:
+        - ContainerName: rasoigo
+          ContainerPort: 3000
+          TargetGroupArn: !Ref AppTargetGroupArn
+
+Outputs:
+  ServiceName:
+    Value: !GetAtt Service.Name
+  TaskDefinitionArn:
+    Value: !Ref TaskDefinition
