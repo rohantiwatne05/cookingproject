@@ -17,6 +17,40 @@ when the instance is terminated. Retention is not a backup: set up and test
 database and file backup and recovery before storing important data. A stopped
 instance's disk and the load balancer can continue to incur charges.
 
+### Pause and resume staging compute
+
+`scripts/staging-power.sh` is specific to the current RasoiGo staging account,
+region, ECS service and Supabase instance. It requires the AWS CLI, `jq`,
+`curl`, and AWS credentials with access to describe and update those resources.
+It uses the `rasoigo-iam` profile by default; set `AWS_PROFILE` to use another
+profile for the same account.
+
+```sh
+bash scripts/staging-power.sh status
+bash scripts/staging-power.sh stop          # Preview only
+bash scripts/staging-power.sh stop --apply  # Pause staging
+bash scripts/staging-power.sh start         # Preview only
+bash scripts/staging-power.sh start --apply # Resume staging
+```
+
+Stop scales the app to zero, waits for tasks to drain, then performs a normal
+EC2 stop. PostgreSQL and uploaded files remain on the attached EBS volume;
+no resources or data are deleted. This is not a backup: maintain and test
+independent database and file backups before relying on the data. Staging is
+unavailable while stopped. EBS, the application load balancer, CloudFront,
+ECR, logs, secrets and other provisioned resources can still incur charges;
+this procedure does not eliminate all AWS costs.
+
+Start waits for EC2 and the Supabase load-balancer target before scaling the
+app to one, then checks ECS and the public database-backed service-area API.
+This script supports only the current zero-or-one task setup and refuses to
+operate if ECS autoscaling is configured. Do not run it during a deployment,
+CloudFormation update, or another start/stop operation. GitHub staging
+deployments require a running service and will fail while paused. A failure may
+leave staging partially stopped or started: review the error and `status`,
+then rerun the intended command. Do not terminate the host or delete its EBS
+volume to pause staging.
+
 For this staging deployment, Supabase's documented legacy-key mode is used
 with newly generated credentials; the optional asymmetric-key helper is not
 run. Keep all signing and service-role keys server-only. Registration remains
