@@ -5,11 +5,23 @@ builds the Next.js container, pushes it to ECR and deploys an existing ECS
 Fargate service when the `release/2.0.0` branch is pushed. It does not create
 AWS infrastructure, deploy Supabase, apply database migrations or enable email OTP.
 
+The staging network and edge templates are in `infra/aws/`. CloudFront provides
+the public HTTPS hostname and connects to an internal load balancer through a
+VPC origin. The approved staging design uses HTTP inside the VPC; it does not
+provide end-to-end TLS. App tasks and the Supabase host use security groups
+that accept application traffic only from the load balancer. Their public IPs
+provide outbound access, not direct public application access.
+
+The Supabase host template provisions an encrypted root disk and retains it
+when the instance is terminated. Retention is not a backup: set up and test
+database and file backup and recovery before storing important data. A stopped
+instance's disk and the load balancer can continue to incur charges.
+
 ## Staging deployment prerequisites
 
 1. Prepare a separate staging AWS environment with a budget and billing
    alerts, ECR repository, ECS cluster, Fargate service, networking, load
-   balancer and TLS certificate. Set the task architecture to Linux x86-64.
+   balancer and CloudFront distribution. Set the task architecture to Linux x86-64.
    The rolling-deployment service must have a desired count of at least one.
    Configure its target group and health checks for port `3000` and
    `/api/health`, plus an ECS deployment circuit breaker with rollback. Use

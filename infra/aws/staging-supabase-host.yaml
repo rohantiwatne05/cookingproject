@@ -1,0 +1,66 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Staging host for self-hosted Supabase
+
+Parameters:
+  PublicSubnet:
+    Type: AWS::EC2::Subnet::Id
+  SupabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup::Id
+  ImageId:
+    Type: AWS::EC2::Image::Id
+
+Resources:
+  HostRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+
+  HostProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref HostRole
+
+  Host:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: c7i-flex.large
+      IamInstanceProfile: !Ref HostProfile
+      MetadataOptions:
+        HttpEndpoint: enabled
+        HttpTokens: required
+      NetworkInterfaces:
+        - DeviceIndex: "0"
+          AssociatePublicIpAddress: true
+          SubnetId: !Ref PublicSubnet
+          GroupSet:
+            - !Ref SupabaseSecurityGroup
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: 40
+            VolumeType: gp3
+            Encrypted: true
+            DeleteOnTermination: false
+      Tags:
+        - Key: Name
+          Value: rasoigo-staging-supabase
+        - Key: Project
+          Value: RasoiGo
+        - Key: Environment
+          Value: staging
+
+Outputs:
+  InstanceId:
+    Value: !Ref Host
+  PrivateIp:
+    Value: !GetAtt Host.PrivateIp
