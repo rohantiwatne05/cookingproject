@@ -89,6 +89,8 @@ export async function updateCookAvailability(
     availableWeekdays: formData.getAll("availableWeekdays"),
     availableFrom: formData.get("availableFrom"),
     availableTo: formData.get("availableTo"),
+    eveningFrom: formData.get("eveningFrom"),
+    eveningTo: formData.get("eveningTo"),
   });
   if (!parsed.success) {
     return {
@@ -105,15 +107,10 @@ export async function updateCookAvailability(
     p_available_weekdays: parsed.data.availableWeekdays,
     p_available_from: parsed.data.availableFrom,
     p_available_to: parsed.data.availableTo,
+    p_evening_from: parsed.data.eveningFrom,
+    p_evening_to: parsed.data.eveningTo,
   });
   if (error) {
-    if (error.message.includes("confirmed booking")) {
-      return {
-        status: "error",
-        message:
-          "This change conflicts with a confirmed booking. Keep the existing hours or ask support for help.",
-      };
-    }
     return {
       status: "error",
       message: "We couldn't update your availability. Please try again.",

@@ -310,7 +310,9 @@ export function CookRegistrationForm({
                   </div>
                 </div>
                 <p className="text-muted-foreground text-sm">
-                  Availability times use India Standard Time.
+                  Availability times use India Standard Time. Once approved, set
+                  your morning and evening windows in the cook portal before
+                  receiving new bookings.
                 </p>
               </fieldset>
 

@@ -772,8 +772,17 @@ export function CustomerBookingForm({
                     <div className="text-muted-foreground mt-3 space-y-2 text-sm leading-relaxed">
                       {cook.bio && <p>{cook.bio}</p>}
                       <p>
-                        Available {cook.available_from.slice(0, 5)}–
+                        Morning: {cook.available_from.slice(0, 5)}–
                         {cook.available_to.slice(0, 5)} IST
+                        {cook.evening_available_from &&
+                          cook.evening_available_to && (
+                            <>
+                              {" "}
+                              · Evening:{" "}
+                              {cook.evening_available_from.slice(0, 5)}–
+                              {cook.evening_available_to.slice(0, 5)} IST
+                            </>
+                          )}
                       </p>
                       <p>
                         Service PIN codes:{" "}

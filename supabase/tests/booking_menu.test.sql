@@ -85,6 +85,8 @@ insert into public.cook_profiles (
   available_weekdays,
   available_from,
   available_to,
+  evening_available_from,
+  evening_available_to,
   is_active
 )
 values (
@@ -95,6 +97,8 @@ values (
   array[1, 2, 3, 4, 5, 6, 7]::smallint[],
   '08:00',
   '12:00',
+  '16:00',
+  '20:00',
   true
 );
 
@@ -106,6 +110,8 @@ insert into public.cook_profiles (
   available_weekdays,
   available_from,
   available_to,
+  evening_available_from,
+  evening_available_to,
   is_active
 )
 values (
@@ -116,6 +122,8 @@ values (
   array[1, 2, 3, 4, 5, 6, 7]::smallint[],
   '08:00',
   '12:00',
+  '16:00',
+  '20:00',
   true
 );
 
@@ -140,6 +148,8 @@ insert into public.cook_profiles (
   available_weekdays,
   available_from,
   available_to,
+  evening_available_from,
+  evening_available_to,
   is_active
 )
 select
@@ -150,6 +160,8 @@ select
   array[1, 2, 3, 4, 5, 6, 7]::smallint[],
   '08:00',
   '12:00',
+  '16:00',
+  '20:00',
   true
 from generate_series(1, 9) as cook_number;
 
@@ -585,6 +597,8 @@ insert into public.cook_profiles (
   available_weekdays,
   available_from,
   available_to,
+  evening_available_from,
+  evening_available_to,
   is_active
 )
 values (
@@ -595,6 +609,8 @@ values (
   array[1, 2, 3, 4, 5]::smallint[],
   '08:00',
   '12:00',
+  '16:00',
+  '20:00',
   true
 );
 
@@ -606,6 +622,8 @@ insert into public.cook_profiles (
   available_weekdays,
   available_from,
   available_to,
+  evening_available_from,
+  evening_available_to,
   is_active
 )
 values (
@@ -616,6 +634,8 @@ values (
   array[1, 2, 3, 4, 5, 6, 7]::smallint[],
   '08:00',
   '12:00',
+  '16:00',
+  '20:00',
   true
 );
 

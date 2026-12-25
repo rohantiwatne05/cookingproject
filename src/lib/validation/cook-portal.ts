@@ -29,16 +29,52 @@ export const cookAvailabilityUpdateSchema = z
     availableWeekdays: availabilityShape.availableWeekdays,
     availableFrom: availabilityShape.availableFrom,
     availableTo: availabilityShape.availableTo,
+    eveningFrom: availabilityShape.availableFrom,
+    eveningTo: availabilityShape.availableTo,
   })
-  .superRefine(({ availableFrom, availableTo }, context) => {
-    if (availableFrom >= availableTo) {
-      context.addIssue({
-        code: "custom",
-        message: "Availability must end after it starts.",
-        path: ["availableTo"],
-      });
-    }
-  });
+  .superRefine(
+    ({ availableFrom, availableTo, eveningFrom, eveningTo }, context) => {
+      if (
+        availableFrom < "06:00" ||
+        availableTo > "16:00" ||
+        availableFrom >= availableTo
+      ) {
+        context.addIssue({
+          code: "custom",
+          message: "Choose morning hours between 6 am and 4 pm.",
+          path: ["availableTo"],
+        });
+      }
+      if (
+        eveningFrom < "16:00" ||
+        eveningTo > "21:00" ||
+        eveningFrom >= eveningTo
+      ) {
+        context.addIssue({
+          code: "custom",
+          message: "Choose evening hours between 4 pm and 9 pm.",
+          path: ["eveningTo"],
+        });
+      }
+      const minutes = (time: string) => {
+        const [hours, mins] = time.split(":").map(Number);
+        return hours * 60 + mins;
+      };
+      if (
+        minutes(availableTo) -
+          minutes(availableFrom) +
+          minutes(eveningTo) -
+          minutes(eveningFrom) >
+        480
+      ) {
+        context.addIssue({
+          code: "custom",
+          message: "The two windows can total no more than 8 hours.",
+          path: ["eveningTo"],
+        });
+      }
+    },
+  );
 
 export type CookProfileUpdate = z.infer<typeof cookProfileUpdateSchema>;
 export type CookSkillsUpdate = z.infer<typeof cookSkillsUpdateSchema>;

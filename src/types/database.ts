@@ -182,6 +182,8 @@ export type Database = {
           available_from: string;
           available_to: string;
           is_active: boolean;
+          evening_available_from: string | null;
+          evening_available_to: string | null;
           created_at: string;
         };
         Insert: {
@@ -196,6 +198,8 @@ export type Database = {
           available_from: string;
           available_to: string;
           is_active?: boolean;
+          evening_available_from?: string | null;
+          evening_available_to?: string | null;
           created_at?: string;
         };
         Update: {
@@ -210,6 +214,8 @@ export type Database = {
           available_from?: string;
           available_to?: string;
           is_active?: boolean;
+          evening_available_from?: string | null;
+          evening_available_to?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -979,6 +985,8 @@ export type Database = {
           available_weekdays: number[];
           available_from: string;
           available_to: string;
+          evening_available_from: string | null;
+          evening_available_to: string | null;
           can_cook_non_veg: boolean;
           experience_years: number | null;
           bio: string | null;
@@ -1010,6 +1018,8 @@ export type Database = {
           p_available_weekdays: number[];
           p_available_from: string;
           p_available_to: string;
+          p_evening_from: string;
+          p_evening_to: string;
         };
         Returns: undefined;
       };

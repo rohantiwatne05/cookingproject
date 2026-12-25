@@ -132,11 +132,12 @@ The address book can also show a temporary Google Places search result as a
 reference when adding or editing an address. The result is not automatically
 copied into the reusable saved address; customers enter their own details.
 
-Staging's location migrations `20261226000100` and `20261226000200` were
-selected ahead of the six RISE migrations `20261224000300` through
-`20261224000800`. Before applying those older migrations, review their
-compatibility with the current schema and use Supabase CLI `--include-all` or
-an equivalent reviewed procedure for out-of-order migrations.
+Staging's location migrations `20261226000100` and `20261226000200` and
+split-availability migration `20261226000300` were selected ahead of the six
+RISE migrations `20261224000300` through `20261224000800`. Before applying
+those older migrations, review their compatibility with the current schema and
+use Supabase CLI `--include-all` or an equivalent reviewed procedure for
+out-of-order migrations.
 
 ## Staging deployment prerequisites
 
