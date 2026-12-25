@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signOutPortal } from "@/app/actions/customer-sign-out";
+import { BrandMark } from "@/components/layout/brand-mark";
 
 type PortalKind = "customer" | "cook" | "admin";
 type PortalLink = { label: string; href: string; icon?: LucideIcon };
@@ -149,12 +150,7 @@ export function PortalShell({
             }
             className="flex items-center gap-2.5 text-xl font-extrabold tracking-[-0.06em]"
           >
-            <span className="bg-primary text-on-primary grid size-9 place-items-center rounded-full text-sm tracking-normal shadow-sm">
-              R
-            </span>
-            <span>
-              rasoi<span className="text-accent">go</span>
-            </span>
+            <BrandMark />
           </Link>
           <div className="flex items-center gap-2">
             <span className="border-saffron/20 bg-sun-soft/60 text-foreground inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[11px] font-extrabold tracking-[0.12em] uppercase">

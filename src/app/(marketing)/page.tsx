@@ -59,88 +59,71 @@ export default function HomePage() {
       <main>
         <section
           aria-labelledby="home-hero-heading"
-          className="bg-primary-deep relative isolate min-h-[42rem] overflow-hidden sm:min-h-[46rem] lg:min-h-[42rem]"
+          className="mx-auto max-w-[1320px] px-3 pt-4 sm:px-5 sm:pt-6"
         >
-          <Image
-            src="https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1800&q=85"
-            alt="A woman cooking in a bright home kitchen"
-            fill
-            priority
-            unoptimized
-            sizes="100vw"
-            className="object-cover object-[62%_center]"
-          />
-          <div
-            className="from-primary-deep/95 via-primary-deep/75 to-primary-deep/15 absolute inset-0 bg-gradient-to-r"
-            aria-hidden="true"
-          />
-          <div
-            className="from-primary-deep/65 to-primary-deep/10 absolute inset-0 bg-gradient-to-t via-transparent"
-            aria-hidden="true"
-          />
-          <div className="relative z-10 mx-auto flex min-h-[42rem] max-w-[1320px] items-center px-5 py-16 sm:min-h-[46rem] sm:px-8 lg:min-h-[42rem] lg:py-20">
-            <div className="max-w-3xl">
-              <div className="text-primary-foreground mb-7 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold backdrop-blur">
-                <MapPin size={16} aria-hidden="true" />
-                Home cooking, starting in Pune
-              </div>
-              <p className="text-saffron mb-4 text-xs font-extrabold tracking-[0.22em] uppercase">
-                Your home cooking, your way.
-              </p>
-              <h1
-                id="home-hero-heading"
-                className="text-primary-foreground max-w-3xl font-serif text-5xl leading-[1.02] tracking-[-0.045em] text-balance sm:text-6xl lg:text-7xl"
-              >
-                A home cook for the way you live.
-              </h1>
-              <p className="text-on-primary-soft mt-6 max-w-2xl text-base leading-relaxed text-pretty sm:mt-7 sm:text-lg sm:leading-[1.75]">
-                Find a professional cook for your home. Choose what gets
-                prepared, bring your groceries, and set a routine that works for
-                your household.
-              </p>
-              <div className="mt-8 flex w-full flex-col gap-3 sm:mt-9 sm:w-auto sm:flex-row sm:items-center">
-                <Link
-                  href="/register"
-                  className="bg-background text-foreground hover:bg-sun-soft inline-flex min-h-14 items-center justify-center gap-2 rounded-full px-7 py-4 font-bold shadow-[0_12px_30px_rgba(20,12,22,0.22)] transition-all hover:-translate-y-0.5 hover:shadow-lg"
+          <div className="border-border bg-card grid overflow-hidden rounded-[2rem] border shadow-[0_24px_70px_rgba(32,51,40,0.08)] lg:grid-cols-2">
+            <div className="flex items-center px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-16">
+              <div className="max-w-xl">
+                <p className="text-primary mb-6 inline-flex items-center gap-2 text-sm font-bold">
+                  <MapPin size={16} aria-hidden="true" />
+                  Home cooking, starting in Pune
+                </p>
+                <h1
+                  id="home-hero-heading"
+                  className="text-primary-deep font-serif text-5xl leading-[1.02] tracking-[-0.045em] text-balance sm:text-6xl lg:text-7xl"
                 >
-                  Find a cook <ArrowRight size={18} aria-hidden="true" />
-                </Link>
-                <Link
-                  href="/how-it-works"
-                  className="text-primary-foreground hover:text-saffron inline-flex min-h-14 items-center justify-center gap-2 rounded-full px-5 py-4 font-bold transition-colors"
+                  Your kitchen, our care.
+                </h1>
+                <p className="text-muted-foreground mt-6 max-w-lg text-base leading-relaxed text-pretty sm:text-lg sm:leading-[1.75]">
+                  Find a professional cook for your home. Choose what gets
+                  prepared, bring your groceries, and set a routine that works
+                  for your household.
+                </p>
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <Link
+                    href="/register"
+                    className="bg-saffron text-primary-deep hover:bg-sun-soft inline-flex min-h-14 items-center justify-center gap-2 rounded-full px-7 py-4 font-bold shadow-sm transition-colors"
+                  >
+                    Find a cook <ArrowRight size={18} aria-hidden="true" />
+                  </Link>
+                  <Link
+                    href="/how-it-works"
+                    className="text-primary inline-flex min-h-14 items-center justify-center gap-2 rounded-full px-5 py-4 font-bold hover:underline"
+                  >
+                    See how it works <ArrowRight size={17} aria-hidden="true" />
+                  </Link>
+                </div>
+                <ul
+                  aria-label="RasoiGo service highlights"
+                  className="text-muted-foreground border-border mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t pt-5 text-sm font-medium"
                 >
-                  See how it works <ArrowRight size={17} aria-hidden="true" />
-                </Link>
+                  {["Your ingredients", "Your kitchen", "Your schedule"].map(
+                    (highlight) => (
+                      <li
+                        key={highlight}
+                        className="inline-flex items-center gap-2"
+                      >
+                        <Check
+                          className="text-primary shrink-0"
+                          size={16}
+                          aria-hidden="true"
+                        />
+                        {highlight}
+                      </li>
+                    ),
+                  )}
+                </ul>
               </div>
-              <ul
-                aria-label="RasoiGo service highlights"
-                className="text-on-primary-soft mt-9 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/20 pt-5 text-sm font-medium sm:mt-10"
-              >
-                <li className="inline-flex items-center gap-2">
-                  <Check
-                    className="text-saffron shrink-0"
-                    size={16}
-                    aria-hidden="true"
-                  />
-                  Your ingredients
-                </li>
-                <li className="inline-flex items-center gap-2">
-                  <Check
-                    className="text-saffron shrink-0"
-                    size={16}
-                    aria-hidden="true"
-                  />
-                  Your kitchen
-                </li>
-                <li className="inline-flex items-center gap-2">
-                  <Check
-                    className="text-saffron shrink-0"
-                    size={16}
-                    aria-hidden="true"
-                  />
-                  Your schedule
-                </li>
-              </ul>
+            </div>
+            <div className="bg-sage-soft relative aspect-[4/3] overflow-hidden lg:aspect-auto lg:min-h-[38rem]">
+              <Image
+                src="/branding/rasoigo-cook.jpg"
+                alt="A cook in a RasoiGo apron in a home kitchen"
+                fill
+                preload
+                sizes="(max-width: 1023px) 100vw, (max-width: 1320px) 50vw, 660px"
+                className="object-cover object-center"
+              />
             </div>
           </div>
         </section>

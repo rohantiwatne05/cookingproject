@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/layout/brand-mark";
 
 export function SiteFooter() {
   return (
@@ -10,16 +11,10 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-7xl flex-col gap-10 px-5 py-14 md:flex-row md:items-end md:justify-between md:px-8 md:py-16">
         <div className="max-w-sm">
           <Link href="/" className="inline-flex items-center gap-3">
-            <span className="bg-primary-light grid size-10 place-items-center rounded-full text-sm font-extrabold">
-              R
-            </span>
-            <span className="text-2xl font-extrabold tracking-[-0.06em]">
-              rasoi<span className="text-saffron">go</span>
-            </span>
+            <BrandMark inverse />
           </Link>
           <p className="text-background/70 mt-4 text-sm leading-relaxed">
-            Your home. Your kitchen. Your cook. Made for the way Pune eats at
-            home.
+            Your kitchen, our care. Made for the way Pune eats at home.
           </p>
         </div>
         <div className="text-background/80 flex flex-wrap gap-x-6 gap-y-3 text-sm">

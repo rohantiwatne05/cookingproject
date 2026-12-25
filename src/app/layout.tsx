@@ -8,7 +8,7 @@ const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" });
 
 export const metadata: Metadata = {
   title: {
-    default: "RasoiGo — Your home. Your kitchen. Your cook.",
+    default: "RasoiGo — Your kitchen, our care.",
     template: "%s | RasoiGo",
   },
   description:
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     "RasoiGo",
   ],
   openGraph: {
-    title: "RasoiGo — Your home. Your kitchen. Your cook.",
+    title: "RasoiGo — Your kitchen, our care.",
     description: "A professional cook, right in your own kitchen.",
     type: "website",
     locale: "en_IN",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fbf7f0",
+  themeColor: "#fff8e9",
   width: "device-width",
   initialScale: 1,
   userScalable: true,

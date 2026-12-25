@@ -6,9 +6,22 @@ test("home page introduces RasoiGo and links to core pages", async ({
   await page.goto("/");
   await expect(
     page.getByRole("heading", {
-      name: /good food feels closer to home\./i,
+      name: /your kitchen, our care\./i,
     }),
   ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Find a cook" })).toHaveAttribute(
+    "href",
+    "/register",
+  );
+  const heroImage = page.getByRole("img", {
+    name: "A cook in a RasoiGo apron in a home kitchen",
+  });
+  await expect(heroImage).toBeVisible();
+  await expect
+    .poll(() =>
+      heroImage.evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(0);
   await expect(
     page.getByRole("link", { name: /how it works/i }).first(),
   ).toBeVisible();
@@ -17,28 +30,51 @@ test("home page introduces RasoiGo and links to core pages", async ({
   ).toBeVisible();
 });
 
-test("home hero background respects motion preferences", async ({ page }) => {
+test("home branding fits mobile and desktop with reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: "Your kitchen, our care." }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+});
+
+test("mobile navigation and offline notice remain usable", async ({
+  page,
+  context,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
 
-  const heading = page.getByRole("heading", {
-    name: "Good food feels closer to home.",
-  });
-  const ambient = page.locator(".hero-ambient");
-  const glow = page.locator(".hero-ambient__glow").first();
+  const menuButton = page.getByRole("button", { name: "Open navigation menu" });
+  await menuButton.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("navigation", { name: "Mobile navigation" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("navigation", { name: "Mobile navigation" }),
+  ).toHaveCount(0);
 
-  await expect(ambient).toHaveAttribute("aria-hidden", "true");
-  await expect(glow).toHaveCSS("animation-name", "hero-ambient-drift");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
-    390,
-  );
-
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(heading).toBeVisible();
-  await expect(glow).toHaveCSS("animation-name", "none");
-  await expect(heading.locator('[aria-hidden="true"]')).toHaveText("closer");
-  await expect(heading.locator('[aria-hidden="true"] span')).toHaveCount(0);
+  await context.setOffline(true);
+  await expect(
+    page.getByRole("status").filter({ hasText: "You're offline" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Retry connection" }),
+  ).toBeVisible();
+  await context.setOffline(false);
+  await expect(
+    page.getByRole("button", { name: "Retry connection" }),
+  ).toHaveCount(0);
 });
 
 test("customer registration page collects name and mobile number", async ({
