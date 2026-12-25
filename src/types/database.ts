@@ -507,6 +507,60 @@ export type Database = {
         };
         Relationships: [];
       };
+      rise_duration_reviews: {
+        Row: {
+          id: string;
+          customer_id: string;
+          idempotency_key: string;
+          service_date: string;
+          meal_type: string;
+          household_size: number;
+          dish_ids: string[];
+          dish_snapshot: Json;
+          duration_rule_version: number;
+          status: string;
+          approved_duration_minutes: number | null;
+          admin_note: string | null;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          customer_id: string;
+          idempotency_key: string;
+          service_date: string;
+          meal_type: string;
+          household_size: number;
+          dish_ids: string[];
+          dish_snapshot: Json;
+          duration_rule_version: number;
+          status?: string;
+          approved_duration_minutes?: number | null;
+          admin_note?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          customer_id?: string;
+          idempotency_key?: string;
+          service_date?: string;
+          meal_type?: string;
+          household_size?: number;
+          dish_ids?: string[];
+          dish_snapshot?: Json;
+          duration_rule_version?: number;
+          status?: string;
+          approved_duration_minutes?: number | null;
+          admin_note?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       cook_support_requests: {
         Row: {
           id: string;
@@ -601,6 +655,70 @@ export type Database = {
           period_end_exclusive: string;
         }[];
       };
+      calculate_rise_subscription_visit_dates: {
+        Args: {
+          p_start_date: string;
+          p_frequency: string;
+          p_period_index: number;
+          p_weekly_off: number;
+        };
+        Returns: {
+          service_date: string;
+        }[];
+      };
+      generate_rise_subscription_meal_visits: {
+        Args: {
+          p_start_date: string;
+          p_frequency: string;
+          p_period_index: number;
+          p_weekly_off: number;
+          p_meals: string[];
+        };
+        Returns: {
+          service_date: string;
+          meal_type: string;
+        }[];
+      };
+      preview_rise_subscription_visit_durations: {
+        Args: {
+          p_start_date: string;
+          p_frequency: string;
+          p_period_index: number;
+          p_weekly_off: number;
+          p_meals: string[];
+          p_household_size: number;
+          p_visit_dishes: Json;
+        };
+        Returns: {
+          service_date: string;
+          meal_type: string;
+          dish_count: number;
+          status: string;
+          duration_minutes: number | null;
+          duration_rule_id: string | null;
+          duration_rule_version: number;
+        }[];
+      };
+      request_rise_duration_review: {
+        Args: {
+          p_idempotency_key: string;
+          p_service_date: string;
+          p_meal_type: string;
+          p_household_size: number;
+          p_dish_ids: string[];
+        };
+        Returns: string;
+      };
+      decide_rise_duration_review: {
+        Args: {
+          p_request_id: string;
+          p_reviewer_id: string;
+          p_decision: string;
+          p_duration_minutes: number | null;
+          p_note: string | null;
+        };
+        Returns: string;
+      };
       calculate_cook_daily_workload: {
         Args: {
           p_cooking_minutes: number;
@@ -612,6 +730,40 @@ export type Database = {
           total_workload_minutes: number;
           remaining_minutes: number;
           within_capacity: boolean;
+        }[];
+      };
+      calculate_rise_daily_workload: {
+        Args: {
+          p_cooking_minutes: number[];
+          p_travel_minutes: number[];
+          p_buffer_per_visit: number;
+        };
+        Returns: {
+          visit_count: number;
+          cooking_minutes: number;
+          travel_minutes: number;
+          buffer_minutes: number;
+          capacity_minutes: number;
+          total_workload_minutes: number;
+          remaining_minutes: number;
+          within_capacity: boolean;
+        }[];
+      };
+      preview_rise_daily_schedule: {
+        Args: { p_visits: Json };
+        Returns: {
+          visit_count: number;
+          cooking_minutes: number;
+          travel_minutes: number;
+          buffer_minutes: number;
+          capacity_minutes: number;
+          total_workload_minutes: number;
+          remaining_minutes: number;
+          within_capacity: boolean;
+          has_overlap: boolean;
+          has_insufficient_gap: boolean;
+          exceeds_day: boolean;
+          fits_capacity_and_travel: boolean;
         }[];
       };
       calculate_visit_duration: {
