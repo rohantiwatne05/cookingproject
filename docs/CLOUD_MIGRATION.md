@@ -114,6 +114,30 @@ The deployment workflow updates the service outside CloudFormation, so before
 later stack updates, use the currently deployed image to avoid restoring an
 older image.
 
+For the existing server-side address lookup, optionally set
+`GoogleMapsServerKeySecretArn` to a Secrets Manager secret containing the
+server-restricted Google Maps API key as a plaintext secret. The task execution
+role then receives access to that secret and ECS injects it as
+`GOOGLE_MAPS_API_KEY`; leave the parameter empty to leave lookup unconfigured.
+Enable Geocoding API on that key. Do not use this key in browser code: any
+Maps JavaScript integration requires a separate referrer-restricted browser key.
+Store it as a plaintext Secrets Manager secret and set
+`GoogleMapsBrowserKeySecretArn` to its ARN. Restrict its website referrers and
+APIs to Maps JavaScript API, Places API (New), and Routes API. The browser key
+is delivered to browsers and must never be the server key. A CloudFormation
+update and new ECS tasks are required; changing a secret alone does not refresh
+running tasks.
+
+The address book can also show a temporary Google Places search result as a
+reference when adding or editing an address. The result is not automatically
+copied into the reusable saved address; customers enter their own details.
+
+Staging's location migrations `20261226000100` and `20261226000200` were
+selected ahead of the six RISE migrations `20261224000300` through
+`20261224000800`. Before applying those older migrations, review their
+compatibility with the current schema and use Supabase CLI `--include-all` or
+an equivalent reviewed procedure for out-of-order migrations.
+
 ## Staging deployment prerequisites
 
 1. Prepare a separate staging AWS environment with a budget and billing

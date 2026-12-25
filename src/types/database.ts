@@ -277,6 +277,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      booking_destinations: {
+        Row: {
+          booking_id: string;
+          place_id: string;
+          confirmed_at: string;
+        };
+        Insert: {
+          booking_id: string;
+          place_id: string;
+          confirmed_at?: string;
+        };
+        Update: {
+          booking_id?: string;
+          place_id?: string;
+          confirmed_at?: string;
+        };
+        Relationships: [];
+      };
       cook_earnings_policy: {
         Row: {
           id: boolean;
@@ -348,6 +366,7 @@ export type Database = {
           id: string;
           booking_id: string;
           service_date: string;
+          arrived_at: string | null;
           started_at: string | null;
           completed_at: string | null;
           start_code_attempts: number;
@@ -358,6 +377,7 @@ export type Database = {
           id?: string;
           booking_id: string;
           service_date: string;
+          arrived_at?: string | null;
           started_at?: string | null;
           completed_at?: string | null;
           start_code_attempts?: number;
@@ -368,6 +388,7 @@ export type Database = {
           id?: string;
           booking_id?: string;
           service_date?: string;
+          arrived_at?: string | null;
           started_at?: string | null;
           completed_at?: string | null;
           start_code_attempts?: number;
@@ -633,6 +654,14 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      confirm_customer_booking_place: {
+        Args: {
+          p_booking_id: string;
+          p_place_id: string;
+          p_expected_address: string;
+        };
+        Returns: undefined;
+      };
       calculate_rise_cooking_price: {
         Args: {
           p_plan: string;
@@ -917,6 +946,10 @@ export type Database = {
           p_phase: string;
           p_otp: string;
         };
+        Returns: string;
+      };
+      mark_cook_booking_visit_arrived: {
+        Args: { p_booking_id: string; p_service_date: string };
         Returns: string;
       };
       sync_food_catalogue: {

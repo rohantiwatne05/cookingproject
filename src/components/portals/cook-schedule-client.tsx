@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Clock3, MapPin, ShoppingBasket } from "lucide-react";
 import type {
   CookBookingVisit,
@@ -9,12 +9,15 @@ import type {
 } from "@/lib/database/cook-bookings";
 import {
   getCookVisitWindowForDate,
+  getIndiaDateKey,
   getNextCookVisit,
   type CookVisitWindow,
 } from "@/lib/cook-schedule";
 import { formatTimeInIndia } from "@/lib/format-time";
 import type { BookingMenuItemSnapshot } from "@/lib/validation/customer-booking";
 import { CookVisitOtp } from "@/components/portals/cook-visit-otp";
+import { markCookVisitArrived } from "@/app/actions/cook-visits";
+import { CookRoutePreview } from "@/components/portals/cook-route-preview";
 
 type CookScheduleEntry = CookScheduleBooking & {
   selectedItems: BookingMenuItemSnapshot[];
@@ -65,12 +68,71 @@ function formatCountdown(milliseconds: number) {
     .join(" ");
 }
 
+function CookVisitArrival({
+  bookingId,
+  serviceDate,
+  arrivedAt,
+  isToday,
+  hasVisitEnded,
+}: {
+  bookingId: string;
+  serviceDate: string;
+  arrivedAt: string | null;
+  isToday: boolean;
+  hasVisitEnded: boolean;
+}) {
+  const [state, action, pending] = useActionState(markCookVisitArrived, {});
+
+  if (arrivedAt || state.status === "success") {
+    return (
+      <p role="status" className="text-primary mt-3 text-sm font-semibold">
+        Arrival recorded.
+      </p>
+    );
+  }
+  if (!isToday) {
+    return (
+      <p className="text-muted-foreground mt-3 text-sm">
+        You can mark arrival on the day of this visit.
+      </p>
+    );
+  }
+  if (hasVisitEnded) {
+    return (
+      <p className="text-muted-foreground mt-3 text-sm">
+        This visit has ended. Contact support if you need help.
+      </p>
+    );
+  }
+
+  return (
+    <form action={action} className="mt-3">
+      <input type="hidden" name="bookingId" value={bookingId} />
+      <input type="hidden" name="serviceDate" value={serviceDate} />
+      <button
+        type="submit"
+        disabled={pending}
+        className="rg-action rg-action--secondary"
+      >
+        {pending ? "Recording arrival…" : "Mark arrived"}
+      </button>
+      {state.message && (
+        <p role="alert" className="mt-2 text-sm text-red-800">
+          {state.message}
+        </p>
+      )}
+    </form>
+  );
+}
+
 export function CookScheduleClient({
   bookings,
   limit,
+  browserKey,
 }: {
   bookings: CookScheduleEntry[];
   limit?: number;
+  browserKey: string;
 }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -278,6 +340,26 @@ export function CookScheduleClient({
                         Address details are unavailable. Contact RasoiGo before
                         travelling to this visit.
                       </p>
+                    )}
+                    {now !== null && booking.address && (
+                      <CookRoutePreview
+                        key={`${booking.id}-${booking.destination?.confirmed_at ?? ""}`}
+                        placeId={booking.destination?.place_id ?? null}
+                        confirmedAt={booking.destination?.confirmed_at ?? null}
+                        browserKey={browserKey}
+                        now={now}
+                      />
+                    )}
+                    {visit && now !== null && !progress?.completed_at && (
+                      <CookVisitArrival
+                        bookingId={booking.id}
+                        serviceDate={visit.serviceDate}
+                        arrivedAt={progress?.arrived_at ?? null}
+                        isToday={
+                          visit.serviceDate === getIndiaDateKey(new Date(now))
+                        }
+                        hasVisitEnded={hasVisitEnded}
+                      />
                     )}
                   </div>
                 </div>

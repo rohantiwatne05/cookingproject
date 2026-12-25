@@ -45,6 +45,11 @@ function toDateKey(date: Date) {
   ].join("-");
 }
 
+export function getIndiaDateKey(now: Date) {
+  const date = getIndiaDate(now);
+  return toDateKey(new Date(Date.UTC(date.year, date.month - 1, date.day)));
+}
+
 export function getCookVisitWindowForDate(
   booking: Pick<CookBookingRecord, "start_time" | "end_time">,
   serviceDate: string,
@@ -86,9 +91,8 @@ export function getNextCookVisit(
     return null;
   }
 
-  const today = getIndiaDate(now);
-  const todayUtc = Date.UTC(today.year, today.month - 1, today.day);
-  const todayKey = toDateKey(new Date(todayUtc));
+  const todayKey = getIndiaDateKey(now);
+  const todayUtc = getDateNumber(todayKey);
   const seriesStart =
     booking.subscription_start_date === null
       ? todayUtc

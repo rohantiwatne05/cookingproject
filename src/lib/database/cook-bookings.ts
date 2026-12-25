@@ -23,12 +23,18 @@ export type CookBookingRecord = Pick<
 
 export type CookBookingVisit = Pick<
   Database["public"]["Tables"]["booking_visits"]["Row"],
-  "id" | "booking_id" | "service_date" | "started_at" | "completed_at"
+  | "id"
+  | "booking_id"
+  | "service_date"
+  | "arrived_at"
+  | "started_at"
+  | "completed_at"
 >;
 
 export type CookScheduleBooking = CookBookingRecord & {
   address: CookBookingAddress | null;
   visits: CookBookingVisit[];
+  destination: { place_id: string; confirmed_at: string } | null;
 };
 
 export async function listCookSchedule(
@@ -51,6 +57,7 @@ export async function listCookSchedule(
           ...booking,
           address: null,
           visits: [],
+          destination: null,
         })) ?? [],
       error: bookingsResult.error,
     };
@@ -60,19 +67,27 @@ export async function listCookSchedule(
     ...new Set(bookingsResult.data.map(({ address_id }) => address_id)),
   ];
   const bookingIds = bookingsResult.data.map(({ id }) => id);
-  const [addressesResult, visitsResult] = await Promise.all([
-    supabase
-      .from("customer_addresses")
-      .select(
-        "id, user_id, label, address_line_1, address_line_2, landmark, city, state, postal_code, is_default, created_at",
-      )
-      .in("id", addressIds),
-    supabase
-      .from("booking_visits")
-      .select("id, booking_id, service_date, started_at, completed_at")
-      .in("booking_id", bookingIds)
-      .order("service_date", { ascending: true }),
-  ]);
+  const [addressesResult, visitsResult, destinationsResult] = await Promise.all(
+    [
+      supabase
+        .from("customer_addresses")
+        .select(
+          "id, user_id, label, address_line_1, address_line_2, landmark, city, state, postal_code, is_default, created_at",
+        )
+        .in("id", addressIds),
+      supabase
+        .from("booking_visits")
+        .select(
+          "id, booking_id, service_date, arrived_at, started_at, completed_at",
+        )
+        .in("booking_id", bookingIds)
+        .order("service_date", { ascending: true }),
+      supabase
+        .from("booking_destinations")
+        .select("booking_id, place_id, confirmed_at")
+        .in("booking_id", bookingIds),
+    ],
+  );
 
   if (addressesResult.error) {
     return { data: null, error: addressesResult.error };
@@ -80,9 +95,18 @@ export async function listCookSchedule(
   if (visitsResult.error) {
     return { data: null, error: visitsResult.error };
   }
+  if (destinationsResult.error) {
+    return { data: null, error: destinationsResult.error };
+  }
 
   const addressesById = new Map(
     addressesResult.data.map((address) => [address.id, address]),
+  );
+  const destinationsById = new Map(
+    destinationsResult.data.map((destination) => [
+      destination.booking_id,
+      destination,
+    ]),
   );
   const visitsByBookingId = new Map<string, CookBookingVisit[]>();
   for (const visit of visitsResult.data) {
@@ -96,6 +120,7 @@ export async function listCookSchedule(
       ...booking,
       address: addressesById.get(booking.address_id) ?? null,
       visits: visitsByBookingId.get(booking.id) ?? [],
+      destination: destinationsById.get(booking.id) ?? null,
     })),
     error: null,
   };

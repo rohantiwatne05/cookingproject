@@ -4,6 +4,7 @@ import { PortalShell } from "@/components/portals/portal-shell";
 import { CustomerBookingControls } from "@/components/portals/customer-booking-controls";
 import { listCustomerAddresses } from "@/lib/database/customer-addresses";
 import { listCustomerBookings } from "@/lib/database/customer-bookings";
+import { listBookingDestinations } from "@/lib/database/booking-destinations";
 import { getNextCookVisit } from "@/lib/cook-schedule";
 import {
   ensureCustomerBookingVisit,
@@ -16,6 +17,7 @@ import { isCustomerBookingChangeAllowed } from "@/lib/customer-booking-managemen
 import { requireCustomerSession } from "@/lib/supabase/customer-session";
 import { bookingMenuItemsSnapshotSchema } from "@/lib/validation/customer-booking";
 import { CompletedVisitHistory } from "@/components/portals/completed-visit-history";
+import { BookingPlaceConfirmation } from "@/components/portals/booking-place-confirmation";
 
 const weekdayNames = [
   "",
@@ -62,8 +64,41 @@ export default async function CustomerBookingsPage({
       `${address.label} · ${address.city} ${address.postal_code}`,
     ]),
   );
+  const addressDetails = new Map(
+    (addressesResult.data ?? []).map((address) => [
+      address.id,
+      [
+        address.address_line_1,
+        address.address_line_2,
+        address.landmark ? `near ${address.landmark}` : null,
+        address.city,
+        address.state,
+        address.postal_code,
+      ]
+        .filter(Boolean)
+        .join(", "),
+    ]),
+  );
   const now = new Date();
   const allBookings = bookingsResult.data ?? [];
+  const destinationsResult =
+    allBookings.length && view !== "history"
+      ? await listBookingDestinations(
+          supabase,
+          allBookings.map((booking) => booking.id),
+        )
+      : { data: [], error: null };
+  if (destinationsResult.error) {
+    throw new Error("Unable to load cooking locations.", {
+      cause: destinationsResult.error,
+    });
+  }
+  const confirmations = new Map(
+    destinationsResult.data.map((destination) => [
+      destination.booking_id,
+      destination.confirmed_at,
+    ]),
+  );
   const startedVisitsResult = await listCustomerStartedVisits(
     supabase,
     allBookings
@@ -421,6 +456,19 @@ export default async function CustomerBookingsPage({
                             : "Cook selected by you"}
                         </p>
                       </div>
+                      {view !== "history" && (
+                        <BookingPlaceConfirmation
+                          key={`${booking.id}-${confirmations.get(booking.id) ?? ""}`}
+                          bookingId={booking.id}
+                          confirmedAt={confirmations.get(booking.id) ?? null}
+                          browserKey={process.env.GOOGLE_MAPS_BROWSER_KEY ?? ""}
+                          now={now.getTime()}
+                          address={
+                            addressDetails.get(booking.address_id) ??
+                            "Saved address unavailable. Check your address before confirming."
+                          }
+                        />
+                      )}
                       {selectedItems.length > 0 && (
                         <p className="text-muted-foreground mt-5 border-t pt-4 text-sm">
                           <span className="text-foreground font-semibold">

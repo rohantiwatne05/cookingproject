@@ -13,6 +13,11 @@ const verificationSchema = z.object({
     .regex(/^\d{6}$/, "Enter the six-digit code from the customer."),
 });
 
+const arrivalSchema = z.object({
+  bookingId: z.uuid(),
+  serviceDate: z.iso.date(),
+});
+
 export type CookVisitOtpState = {
   status?: "success" | "error";
   message?: string;
@@ -33,6 +38,53 @@ const errorMessages: Record<string, string> = {
     "The customer needs to open their booking details before you can verify this visit.",
   visit_not_scheduled: "This date is no longer part of the confirmed booking.",
 };
+
+export async function markCookVisitArrived(
+  _previousState: CookVisitOtpState,
+  formData: FormData,
+): Promise<CookVisitOtpState> {
+  const { supabase } = await requireCookSession();
+  const parsed = arrivalSchema.safeParse({
+    bookingId: formData.get("bookingId"),
+    serviceDate: formData.get("serviceDate"),
+  });
+  if (!parsed.success) {
+    return { status: "error", message: "This visit could not be found." };
+  }
+
+  const { data, error } = await supabase.rpc(
+    "mark_cook_booking_visit_arrived",
+    {
+      p_booking_id: parsed.data.bookingId,
+      p_service_date: parsed.data.serviceDate,
+    },
+  );
+  if (error) {
+    throw new Error("Unable to record arrival for this visit.", {
+      cause: error,
+    });
+  }
+  if (data !== "arrived") {
+    const messages: Record<string, string> = {
+      visit_not_today: "Arrival can be marked on the day of the visit.",
+      visit_not_scheduled: "This visit is no longer scheduled.",
+      visit_completed: "This visit is already complete.",
+      visit_window_passed:
+        "The scheduled visit has ended. Contact support if service was completed.",
+    };
+    return {
+      status: "error",
+      message:
+        messages[data] ??
+        "Arrival could not be recorded. Refresh and try again.",
+    };
+  }
+
+  revalidatePath("/cook/schedule");
+  revalidatePath("/cook/dashboard");
+  revalidatePath("/customer/bookings");
+  return { status: "success", message: "Arrival recorded." };
+}
 
 export async function verifyCookBookingVisitOtp(
   _previousState: CookVisitOtpState,

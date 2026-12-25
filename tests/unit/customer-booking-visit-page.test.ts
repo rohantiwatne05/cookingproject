@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   completed: vi.fn(),
   finishCode: vi.fn(),
   ensure: vi.fn(),
+  destinations: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/customer-session", () => ({
@@ -27,6 +28,9 @@ vi.mock("@/lib/database/booking-visits", () => ({
   listCustomerCompletedVisits: mocks.completed,
   getStartedVisitFinishCode: mocks.finishCode,
   ensureCustomerBookingVisit: mocks.ensure,
+}));
+vi.mock("@/lib/database/booking-destinations", () => ({
+  listBookingDestinations: mocks.destinations,
 }));
 vi.mock("@/components/portals/portal-shell", async () => {
   const { createElement } = await import("react");
@@ -79,6 +83,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.bookings.mockResolvedValue({ data: [booking], error: null });
   mocks.addresses.mockResolvedValue({ data: [], error: null });
+  mocks.destinations.mockResolvedValue({ data: [], error: null });
   mocks.started.mockResolvedValue({ data: [visit], error: null });
   mocks.completed.mockResolvedValue({ data: [], error: null });
   mocks.finishCode.mockResolvedValue({ data: "345678", error: null });

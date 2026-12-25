@@ -14,5 +14,11 @@ export function CookSchedule({
     selectedItems: bookingMenuItemsSnapshotSchema.parse(booking.selected_items),
   }));
 
-  return <CookScheduleClient bookings={parsedBookings} limit={limit} />;
+  return (
+    <CookScheduleClient
+      bookings={parsedBookings}
+      limit={limit}
+      browserKey={process.env.GOOGLE_MAPS_BROWSER_KEY ?? ""}
+    />
+  );
 }

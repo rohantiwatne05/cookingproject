@@ -48,3 +48,9 @@ A subsequent migration creates a private `profile-photos` Storage bucket. Authen
 Migrations are the source of truth. Add changes as new timestamped SQL files rather than editing an already-applied migration. Review grants, RLS policies, defaults, and destructive operations before applying schema changes to any hosted database.
 Cook earnings use a per-database cutover stored in `cook_earnings_policy`. Visits scheduled to start from that point are included in estimated earnings only when both the start and finish are recorded. Earlier schedule-based estimates remain separate; like the previous calculation, they use current booking schedules and prices rather than immutable payout records. The cutover does not change `cook_payouts`.
 
+Assigned active cooks can record arrival in `booking_visits.arrived_at` for a confirmed, scheduled visit on its India-local date before the visit ends. Arrival is idempotent and does not change booking status or replace start and finish verification.
+
+`booking_destinations` stores a customer-confirmed Google Place ID and confirmation time for each booking, not coordinates or route content. Only the customer and the assigned active cook can read it; the cook's access expires after 30 days until the customer reconfirms. Editing the saved address removes its active booking confirmations. This is a place-level destination, not a saved adjusted entrance pin; bookings remain active if a location is missing or expired.
+
+The route preview obtains a one-time browser GPS position after the cook requests it; GPS coordinates, Google-derived coordinates, route details, and estimates are not saved by this feature. Google receives the selected place and cook's position for the preview. No continuous GPS tracking is performed.
+

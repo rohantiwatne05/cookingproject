@@ -16,7 +16,10 @@ export default async function CustomerAddressesPage() {
 
   return (
     <PortalShell kind="customer" section="addresses">
-      <CustomerAddressBook addresses={addresses ?? []} />
+      <CustomerAddressBook
+        addresses={addresses ?? []}
+        browserKey={process.env.GOOGLE_MAPS_BROWSER_KEY ?? ""}
+      />
     </PortalShell>
   );
 }

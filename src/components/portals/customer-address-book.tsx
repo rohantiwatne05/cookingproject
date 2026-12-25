@@ -13,6 +13,7 @@ import {
 import type { CustomerAddress } from "@/lib/database/customer-addresses";
 import { addressSuggestionSchema } from "@/lib/geocoding/google";
 import type { CustomerAddressField } from "@/lib/validation/customer-address";
+import { GoogleAddressSearch } from "@/components/portals/google-address-search";
 
 const initialState: CustomerAddressActionState = {};
 const reverseGeocodeResponseSchema = z.object({
@@ -132,16 +133,26 @@ function ActionMessage({ state }: { state: CustomerAddressActionState }) {
   );
 }
 
-function AddressForm({ address }: { address?: CustomerAddress }) {
+function AddressForm({
+  address,
+  browserKey,
+}: {
+  address?: CustomerAddress;
+  browserKey: string;
+}) {
   const [values, setValues] = useState(
     address ? valuesFromAddress(address) : emptyValues,
   );
+  const [searchVersion, setSearchVersion] = useState(0);
   const serverAction = address
     ? editCustomerAddress.bind(null, address.id)
     : addCustomerAddress;
   const [state, action, pending] = useActionState(
     async (previousState: CustomerAddressActionState, formData: FormData) => {
       const result = await serverAction(previousState, formData);
+      if (result.status === "success") {
+        setSearchVersion((version) => version + 1);
+      }
       if (!address && result.status === "success") {
         setValues(emptyValues);
       }
@@ -263,6 +274,7 @@ function AddressForm({ address }: { address?: CustomerAddress }) {
   return (
     <form action={action} aria-busy={pending} className="mt-5 space-y-5">
       <ActionMessage state={state} />
+      <GoogleAddressSearch key={searchVersion} browserKey={browserKey} />
       <div className="space-y-2">
         <button
           type="button"
@@ -398,7 +410,13 @@ function AddressForm({ address }: { address?: CustomerAddress }) {
   );
 }
 
-function AddressCard({ address }: { address: CustomerAddress }) {
+function AddressCard({
+  address,
+  browserKey,
+}: {
+  address: CustomerAddress;
+  browserKey: string;
+}) {
   const [defaultState, defaultAction, defaultPending] = useActionState(
     makeCustomerAddressDefault.bind(null, address.id),
     initialState,
@@ -456,7 +474,7 @@ function AddressCard({ address }: { address: CustomerAddress }) {
               <summary className="text-primary hover:text-foreground min-h-11 cursor-pointer items-center py-2 text-sm font-bold underline underline-offset-4">
                 Edit
               </summary>
-              <AddressForm address={address} />
+              <AddressForm address={address} browserKey={browserKey} />
             </details>
             <form
               action={deleteAction}
@@ -489,8 +507,10 @@ function AddressCard({ address }: { address: CustomerAddress }) {
 
 export function CustomerAddressBook({
   addresses,
+  browserKey,
 }: {
   addresses: CustomerAddress[];
+  browserKey: string;
 }) {
   return (
     <div className="mt-8 max-w-3xl space-y-10">
@@ -513,7 +533,11 @@ export function CustomerAddressBook({
         ) : (
           <ul className="mt-5 space-y-4">
             {addresses.map((address) => (
-              <AddressCard key={address.id} address={address} />
+              <AddressCard
+                key={address.id}
+                address={address}
+                browserKey={browserKey}
+              />
             ))}
           </ul>
         )}
@@ -536,7 +560,7 @@ export function CustomerAddressBook({
             </p>
           </div>
         </div>
-        <AddressForm />
+        <AddressForm browserKey={browserKey} />
       </section>
     </div>
   );
