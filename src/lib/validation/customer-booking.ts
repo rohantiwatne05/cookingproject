@@ -24,6 +24,7 @@ export type BookingFrequency = "one_time" | "weekly" | "monthly";
 export type BookingScheduleRequest = {
   addressId: string;
   partySize: number;
+  serviceDurationMinutes?: number | null;
   startTime: string;
   frequency: BookingFrequency;
   scheduleType: "one_time" | "recurring";
@@ -90,10 +91,18 @@ export function getBookingDurationMinutes(partySize: number) {
   );
 }
 
-export function getBookingEndTime(startTime: string, partySize: number) {
+export function getEndTimeForDuration(
+  startTime: string,
+  durationMinutes: number | null,
+) {
   const parsedStartTime = timeSchema.safeParse(startTime);
-  const durationMinutes = getBookingDurationMinutes(partySize);
-  if (!parsedStartTime.success || durationMinutes === null) return null;
+  if (
+    !parsedStartTime.success ||
+    durationMinutes === null ||
+    !Number.isInteger(durationMinutes) ||
+    durationMinutes <= 0
+  )
+    return null;
 
   const [hours, minutes] = parsedStartTime.data.split(":").map(Number);
   const totalMinutes = hours * 60 + minutes + durationMinutes;
@@ -104,9 +113,24 @@ export function getBookingEndTime(startTime: string, partySize: number) {
   return `${String(endHours).padStart(2, "0")}:${String(endMinutes).padStart(2, "0")}`;
 }
 
+export function getBookingEndTime(
+  startTime: string,
+  partySize: number,
+  optionalDuration?: number | null,
+) {
+  return getEndTimeForDuration(
+    startTime,
+    optionalDuration ?? getBookingDurationMinutes(partySize),
+  );
+}
+
 const scheduleFields = {
   addressId: z.uuid(),
   partySize: z.number().int().min(1).max(8),
+  serviceDurationMinutes: z
+    .union([z.literal(90), z.literal(105), z.literal(120)])
+    .nullable()
+    .optional(),
   startTime: timeSchema,
 };
 
@@ -152,7 +176,12 @@ export const customerBookingRequestSchema = z
     }),
   )
   .refine(
-    (value) => getBookingEndTime(value.startTime, value.partySize) !== null,
+    (value) =>
+      getBookingEndTime(
+        value.startTime,
+        value.partySize,
+        value.serviceDurationMinutes,
+      ) !== null,
     {
       message:
         "Choose a start time that leaves enough time for this group before midnight.",
@@ -189,8 +218,8 @@ export const customerBookingMenuSelectionSchema = z
     dishIds: uniqueUuidArraySchema,
     extraIds: uniqueUuidArraySchema,
   })
-  .refine(({ dishIds, extraIds }) => dishIds.length + extraIds.length > 0, {
-    message: "Choose at least one dish or extra before creating a booking.",
+  .refine(({ dishIds }) => dishIds.length > 0, {
+    message: "Choose at least one dish before creating a booking.",
     path: ["dishIds"],
   });
 

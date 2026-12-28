@@ -8,6 +8,7 @@ import {
   type CustomerLoginState,
 } from "@/app/actions/customer-login";
 import { PhoneOtpFlow } from "@/components/auth/phone-otp-flow";
+import { EmailOtpFlow } from "@/components/auth/email-otp-flow";
 
 const initialState: CustomerLoginState = {};
 const inputClassName = "rg-field mt-2";
@@ -82,8 +83,16 @@ function LegacyCustomerLogin() {
   );
 }
 
-export function CustomerLoginForm() {
+export function CustomerLoginForm({
+  emailOtpEnabled = false,
+  legacyPhoneOtpEnabled = false,
+}: {
+  emailOtpEnabled?: boolean;
+  legacyPhoneOtpEnabled?: boolean;
+}) {
   const [useLegacyLogin, setUseLegacyLogin] = useState(false);
+  const [usePhoneLogin, setUsePhoneLogin] = useState(false);
+  const useEmailOtp = emailOtpEnabled && !usePhoneLogin;
 
   return (
     <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
@@ -94,15 +103,30 @@ export function CustomerLoginForm() {
         <p className="text-muted-foreground mt-4 max-w-lg leading-relaxed">
           {useLegacyLogin
             ? "Use your email and password to access an older RasoiGo account."
-            : "Enter your mobile number and we’ll send you a one-time WhatsApp sign-in code."}
+            : useEmailOtp
+              ? "Enter your email address and we’ll send you a one-time sign-in code."
+              : "Enter your mobile number and we’ll send you a one-time WhatsApp sign-in code."}
         </p>
 
         {useLegacyLogin ? (
           <LegacyCustomerLogin />
+        ) : useEmailOtp ? (
+          <EmailOtpFlow role="customer" flow="login" />
         ) : (
           <PhoneOtpFlow role="customer" flow="login" />
         )}
 
+        {emailOtpEnabled && legacyPhoneOtpEnabled && !useLegacyLogin && (
+          <button
+            type="button"
+            onClick={() => setUsePhoneLogin((current) => !current)}
+            className="text-primary mt-5 min-h-11 font-bold underline underline-offset-4"
+          >
+            {usePhoneLogin
+              ? "Use an email code instead"
+              : "Existing account? Use a WhatsApp code"}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setUseLegacyLogin((current) => !current)}

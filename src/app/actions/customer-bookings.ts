@@ -5,12 +5,14 @@ import {
   cancelCustomerBooking as cancelCustomerBookingRecord,
   createCustomerBooking as createCustomerBookingRecord,
   getCustomerBookingForManagement,
+  getBookingQuotePreview,
   listAvailableCooks,
   listAvailableCooksForReschedule,
   listApprovedCooksForPostalCode,
   rescheduleCustomerBooking as rescheduleCustomerBookingRecord,
   type AvailableCook,
   type CustomerBookingForManagement,
+  type BookingQuotePreview,
 } from "@/lib/database/customer-bookings";
 import { getCustomerAddressPostalCode } from "@/lib/database/customer-addresses";
 import { getServiceAreaReadiness } from "@/lib/service-area-readiness";
@@ -18,7 +20,11 @@ import {
   getCustomerBookingPartySizeForAvailability,
   isCustomerBookingChangeAllowed,
 } from "@/lib/customer-booking-management";
-import { getBookingEndTime } from "@/lib/validation/customer-booking";
+import {
+  getBookingDurationMinutes,
+  getEndTimeForDuration,
+} from "@/lib/validation/customer-booking";
+import { getServiceDurationOptions } from "@/lib/service-durations";
 import { requireCustomerSession } from "@/lib/supabase/customer-session";
 import type { Database } from "@/types/database";
 import {
@@ -33,6 +39,104 @@ const assignmentSchema = z.object({
   mode: z.enum(["choose", "auto"]),
   cookId: z.uuid().nullable(),
 });
+
+const reviewedQuoteSchema = z.object({
+  requestId: z.uuid(),
+  basePrice: z.number().int().positive(),
+  total: z.number().int().positive(),
+});
+
+export async function previewOneTimeQuote(
+  input: unknown,
+): Promise<{ quote?: BookingQuotePreview; error?: string }> {
+  const { supabase } = await requireCustomerSession();
+  const parsed = customerBookingRequestSchema.safeParse(input);
+  if (!parsed.success || parsed.data.frequency !== "one_time") {
+    return { error: "Check your booking details before reviewing the price." };
+  }
+  const duration =
+    parsed.data.serviceDurationMinutes ??
+    getBookingDurationMinutes(parsed.data.partySize);
+  if (duration === null) {
+    return { error: "Choose a valid service duration." };
+  }
+  const { data, error } = await getBookingQuotePreview(supabase, duration);
+  if (error || !data?.[0]) {
+    return {
+      error: "The service price is unavailable. Please try again later.",
+    };
+  }
+  return { quote: data[0] };
+}
+
+const packagePreviewSchema = z.object({
+  startDate: z.iso.date(),
+  frequency: z.enum(["monthly_once", "monthly_twice"]),
+  weeklyOff: z.number().int().min(1).max(7),
+  startTimes: z
+    .array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/))
+    .min(1)
+    .max(2),
+  durations: z.array(z.number().int().min(1).max(150)).min(1).max(2),
+});
+
+export async function previewMonthlyPackage(input: unknown): Promise<{
+  preview?: Database["public"]["Functions"]["preview_monthly_package"]["Returns"][number];
+  occurrences?: Database["public"]["Functions"]["preview_monthly_package_occurrences"]["Returns"];
+  error?: string;
+}> {
+  const { supabase } = await requireCustomerSession();
+  const parsed = packagePreviewSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: "Check the start date, package and weekly off." };
+  }
+  const { startDate, frequency, weeklyOff, startTimes, durations } =
+    parsed.data;
+  const slots = frequency === "monthly_once" ? 1 : 2;
+  if (startTimes.length !== slots || durations.length !== slots) {
+    return { error: "Choose a start time and duration for each visit." };
+  }
+  const args = {
+    p_start_date: startDate,
+    p_frequency: frequency,
+    p_weekly_off: weeklyOff,
+  };
+  const terms = await supabase.rpc("preview_monthly_package", args);
+  if (terms.error || !terms.data?.[0]) {
+    return {
+      error: "The package preview is unavailable. Please try again later.",
+    };
+  }
+  const preview = terms.data[0];
+  if (!preview.schedule_supported) return { preview };
+  const schedule = await supabase.rpc("preview_monthly_package_occurrences", {
+    ...args,
+    p_start_times: startTimes,
+    p_durations: durations,
+  });
+  if (schedule.error || !schedule.data) {
+    if (
+      schedule.error?.message.includes(
+        "Visits for the same booking cannot overlap",
+      )
+    ) {
+      return { error: "Choose visit times that do not overlap." };
+    }
+    return {
+      error:
+        "We couldn't preview the visits. Check the times and durations, or try again; visits must end before midnight.",
+    };
+  }
+  if (
+    schedule.data.length !== preview.visit_count ||
+    schedule.data.some(
+      (occurrence) => occurrence.pricing_version !== preview.pricing_version,
+    )
+  ) {
+    return { error: "Package settings changed. Please preview again." };
+  }
+  return { preview, occurrences: schedule.data };
+}
 
 const rescheduleAssignmentSchema = z.object({
   mode: z.enum(["keep", "choose", "auto"]),
@@ -77,9 +181,30 @@ export async function searchAvailableCooks(
   if (!parsed.success) {
     return { error: "Check your address and timing details." };
   }
+  if (parsed.data.serviceDurationMinutes != null) {
+    const options = await getServiceDurationOptions(supabase);
+    if (
+      !options.some(
+        (option) =>
+          option.minutes === parsed.data.serviceDurationMinutes &&
+          option.enabled,
+      )
+    ) {
+      return {
+        error:
+          "This duration is no longer available. Refresh and choose again.",
+      };
+    }
+  }
 
   const { data, error } = await listAvailableCooks(supabase, parsed.data);
   if (error) {
+    if (error.message.includes("locality for this address")) {
+      return {
+        error:
+          "Edit your saved address and choose an active matching locality before booking.",
+      };
+    }
     if (error.message.includes("not enabled for bookings")) {
       return {
         error:
@@ -148,6 +273,7 @@ async function loadEditableBooking(
   supabase: Awaited<ReturnType<typeof requireCustomerSession>>["supabase"],
   userId: string,
   bookingId: string,
+  allowCancelled = false,
 ): Promise<{ booking: CustomerBookingForManagement } | { error: string }> {
   const { data: booking, error } = await getCustomerBookingForManagement(
     supabase,
@@ -158,7 +284,11 @@ async function loadEditableBooking(
   if (error) {
     return { error: "We couldn't load this booking. Please try again." };
   }
-  if (!booking || booking.status !== "confirmed") {
+  if (!booking) {
+    return { error: "This booking is no longer available to change." };
+  }
+  if (allowCancelled && booking.status === "cancelled") return { booking };
+  if (booking.status !== "confirmed") {
     return { error: "This booking is no longer available to change." };
   }
   if (!isCustomerBookingChangeAllowed(booking, new Date())) {
@@ -217,7 +347,12 @@ function getRescheduleRequest(
       error: "This booking's schedule needs support before it can be changed.",
     };
   }
-  if (getBookingEndTime(schedule.startTime, partySize) === null) {
+  if (
+    getEndTimeForDuration(
+      schedule.startTime,
+      booking.service_duration_minutes,
+    ) === null
+  ) {
     return {
       error:
         "Choose a start time that leaves enough time for this group before midnight.",
@@ -228,6 +363,7 @@ function getRescheduleRequest(
     request: {
       addressId: booking.address_id,
       partySize,
+      serviceDurationMinutes: booking.service_duration_minutes,
       frequency,
       scheduleType: schedule.scheduleType,
       serviceDate: schedule.serviceDate,
@@ -239,6 +375,15 @@ function getRescheduleRequest(
 }
 
 function getBookingChangeError(error: { message: string }) {
+  if (error.message.includes("booking with individual visits")) {
+    return "This booking has individual visits. Contact support before changing its schedule.";
+  }
+  if (error.message.includes("cancelling a visit in progress")) {
+    return "A visit is in progress. Contact support before cancelling.";
+  }
+  if (error.message.includes("locality for this address")) {
+    return "Edit your saved address and choose an active matching locality before rescheduling.";
+  }
   if (error.message.includes("2 hours")) {
     return "Changes must be made at least 2 hours before the next visit.";
   }
@@ -274,8 +419,12 @@ export async function cancelCustomerBooking(
     supabase,
     userId,
     parsedBookingId.data,
+    true,
   );
   if ("error" in editable) return editable;
+  if (editable.booking.status === "cancelled") {
+    return { bookingId: editable.booking.id };
+  }
 
   const { data, error } = await cancelCustomerBookingRecord(
     supabase,
@@ -407,12 +556,14 @@ export async function createCustomerBooking(
   input: unknown,
   assignment: unknown,
   menuSelection: unknown,
+  quoteInput?: unknown,
 ): Promise<{ bookingId?: string; error?: string }> {
   const { supabase } = await requireCustomerSession();
   const parsedRequest = customerBookingRequestSchema.safeParse(input);
   const parsedAssignment = assignmentSchema.safeParse(assignment);
   const parsedMenuSelection =
     customerBookingMenuSelectionSchema.safeParse(menuSelection);
+  const parsedQuote = reviewedQuoteSchema.safeParse(quoteInput);
 
   if (
     !parsedRequest.success ||
@@ -424,6 +575,9 @@ export async function createCustomerBooking(
         parsedMenuSelection.error?.issues[0]?.message ??
         "Check your booking details, menu selections, and assignment choice.",
     };
+  }
+  if (parsedRequest.data.frequency === "one_time" && !parsedQuote.success) {
+    return { error: "Review the service price before confirming." };
   }
 
   if (
@@ -441,8 +595,38 @@ export async function createCustomerBooking(
     parsedAssignment.data.mode,
     parsedAssignment.data.cookId,
     parsedMenuSelection.data,
+    parsedQuote.success ? parsedQuote.data : undefined,
   );
   if (error) {
+    if (error.message.includes("Booking request ID was already used")) {
+      return {
+        error:
+          "This request may already be confirmed with different price details. Check your bookings before trying again.",
+      };
+    }
+    if (error.message.includes("Service price changed")) {
+      return {
+        error:
+          "The service price changed. Review the new price before confirming.",
+      };
+    }
+    if (error.message.includes("Service price is not configured")) {
+      return {
+        error: "The service price is unavailable. Please try again later.",
+      };
+    }
+    if (error.message.includes("service duration is not enabled")) {
+      return {
+        error:
+          "This duration is no longer available. Refresh and choose again.",
+      };
+    }
+    if (error.message.includes("locality for this address")) {
+      return {
+        error:
+          "Edit your saved address and choose an active matching locality before booking.",
+      };
+    }
     if (
       error.message.includes("Some selected menu items are no longer available")
     ) {

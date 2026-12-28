@@ -17,6 +17,7 @@ describe("getNextCookVisit", () => {
     );
 
     expect(visit).toEqual({
+      serviceDate: "2030-01-05",
       startAt: Date.parse("2030-01-05T03:30:00.000Z"),
       endAt: Date.parse("2030-01-05T05:00:00.000Z"),
     });
@@ -37,6 +38,7 @@ describe("getNextCookVisit", () => {
     );
 
     expect(visit).toEqual({
+      serviceDate: "2030-01-05",
       startAt: Date.parse("2030-01-05T03:30:00.000Z"),
       endAt: Date.parse("2030-01-05T05:00:00.000Z"),
     });
@@ -57,6 +59,7 @@ describe("getNextCookVisit", () => {
     );
 
     expect(visit).toEqual({
+      serviceDate: "2030-01-12",
       startAt: Date.parse("2030-01-12T03:30:00.000Z"),
       endAt: Date.parse("2030-01-12T05:00:00.000Z"),
     });
@@ -94,6 +97,7 @@ describe("getNextCookVisit", () => {
     );
 
     expect(visit).toEqual({
+      serviceDate: "2030-01-10",
       startAt: Date.parse("2030-01-10T03:30:00.000Z"),
       endAt: Date.parse("2030-01-10T05:00:00.000Z"),
     });
@@ -114,6 +118,7 @@ describe("getNextCookVisit", () => {
     );
 
     expect(visit).toEqual({
+      serviceDate: "2030-02-28",
       startAt: Date.parse("2030-02-28T03:30:00.000Z"),
       endAt: Date.parse("2030-02-28T05:00:00.000Z"),
     });
@@ -134,6 +139,7 @@ describe("getNextCookVisit", () => {
     );
 
     expect(visit).toEqual({
+      serviceDate: "2030-03-31",
       startAt: Date.parse("2030-03-31T03:30:00.000Z"),
       endAt: Date.parse("2030-03-31T05:00:00.000Z"),
     });

@@ -1,0 +1,136 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Private staging load balancer and CloudFront distribution
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet::Id
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet::Id
+  LoadBalancerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup::Id
+
+Resources:
+  LoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: rasoigo-staging
+      Scheme: internal
+      Type: application
+      Subnets:
+        - !Ref PrivateSubnetA
+        - !Ref PrivateSubnetB
+      SecurityGroups:
+        - !Ref LoadBalancerSecurityGroup
+      Tags:
+        - Key: Project
+          Value: RasoiGo
+        - Key: Environment
+          Value: staging
+
+  AppTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: rasoigo-staging-app
+      VpcId: !Ref VpcId
+      Port: 3000
+      Protocol: HTTP
+      TargetType: ip
+      HealthCheckPath: /api/health
+      Matcher:
+        HttpCode: "200"
+
+  SupabaseTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: rasoigo-staging-supabase
+      VpcId: !Ref VpcId
+      Port: 8000
+      Protocol: HTTP
+      TargetType: instance
+      HealthCheckPath: /auth/v1/settings
+      Matcher:
+        HttpCode: "200,401"
+
+  Listener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref LoadBalancer
+      Port: 80
+      Protocol: HTTP
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref AppTargetGroup
+
+  SupabaseRoutes:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Listener
+      Priority: 10
+      Conditions:
+        - Field: path-pattern
+          PathPatternConfig:
+            Values:
+              - /auth/v1/*
+              - /rest/v1/*
+              - /storage/v1/*
+              - /realtime/v1/*
+              - /graphql/v1/*
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref SupabaseTargetGroup
+
+  VpcOrigin:
+    Type: AWS::CloudFront::VpcOrigin
+    Properties:
+      VpcOriginEndpointConfig:
+        Name: rasoigo-staging
+        Arn: !Ref LoadBalancer
+        HTTPPort: 80
+        OriginProtocolPolicy: http-only
+        IpAddressType: ipv4
+      Tags:
+        - Key: Project
+          Value: RasoiGo
+        - Key: Environment
+          Value: staging
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: RasoiGo staging
+        HttpVersion: http2
+        Origins:
+          - Id: staging-vpc
+            DomainName: !GetAtt LoadBalancer.DNSName
+            VpcOriginConfig:
+              VpcOriginId: !GetAtt VpcOrigin.Id
+        DefaultCacheBehavior:
+          TargetOriginId: staging-vpc
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+          CachedMethods: [GET, HEAD]
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+          OriginRequestPolicyId: 33f36d7e-f396-46d9-90e0-52428a34d9dc
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+      Tags:
+        - Key: Project
+          Value: RasoiGo
+        - Key: Environment
+          Value: staging
+
+Outputs:
+  DistributionDomainName:
+    Value: !GetAtt Distribution.DomainName
+  DistributionId:
+    Value: !Ref Distribution
+  LoadBalancerArn:
+    Value: !Ref LoadBalancer
+  AppTargetGroupArn:
+    Value: !Ref AppTargetGroup
+  SupabaseTargetGroupArn:
+    Value: !Ref SupabaseTargetGroup

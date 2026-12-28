@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { PortalShell } from "@/components/portals/portal-shell";
+import { AdminTravelTimes } from "@/components/portals/admin-travel-times";
 import {
   groupActiveCooksByPostalCode,
   listActiveCooks,
@@ -8,17 +9,36 @@ import {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 
+async function loadTravelTimes(admin: SupabaseClient<Database>) {
+  const routes: Database["public"]["Tables"]["locality_travel_times"]["Row"][] =
+    [];
+  for (let from = 0; ; from += 500) {
+    const { data, error } = await admin
+      .from("locality_travel_times")
+      .select("*")
+      .order("from_service_area_id")
+      .order("to_service_area_id")
+      .range(from, from + 499);
+    if (error || !data) {
+      throw new Error("Unable to load travel times.", { cause: error });
+    }
+    routes.push(...data);
+    if (data.length < 500) return routes;
+  }
+}
+
 export async function AdminServiceAreas({
   admin,
 }: {
   admin: SupabaseClient<Database>;
 }) {
-  const [areasResult, cooksResult] = await Promise.all([
+  const [areasResult, cooksResult, routes] = await Promise.all([
     admin
       .from("service_areas")
       .select("id, name, city, state, postal_codes, is_active, created_at")
       .order("name"),
     listActiveCooks(admin),
+    loadTravelTimes(admin),
   ]);
   if (areasResult.error) {
     throw new Error("Unable to load service areas.", {
@@ -46,6 +66,7 @@ export async function AdminServiceAreas({
         PIN code. Booking readiness requires at least 11 active cooks, including
         3 who can prepare non-vegetarian dishes.
       </p>
+      <AdminTravelTimes areas={areas} routes={routes} />
 
       {areas.length === 0 ? (
         <div className="border-border bg-background mt-8 rounded-2xl border border-dashed p-6">

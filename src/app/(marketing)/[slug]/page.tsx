@@ -13,6 +13,7 @@ import {
   type ServicePricingPlan,
 } from "@/lib/pricing";
 import { getServiceBasePrices } from "@/lib/service-pricing-settings";
+import { validateEnvironment } from "@/lib/validation/environment";
 
 const pages = {
   "how-it-works": {
@@ -90,10 +91,10 @@ const pages = {
   login: {
     title: "Welcome back to RasoiGo.",
     eyebrow: "Login",
-    description: "Sign in with a one-time code sent to your WhatsApp.",
+    description: "Sign in to your RasoiGo account.",
     points: [
-      "Sign in with your verified mobile number",
-      "Use a one-time code sent to your WhatsApp",
+      "Sign in to your account",
+      "Use a one-time code",
       "Manage addresses and cooking bookings after signing in",
     ],
   },
@@ -101,9 +102,9 @@ const pages = {
     title: "Let’s find what works for your home.",
     eyebrow: "Get started",
     description:
-      "Create a RasoiGo account with your name and mobile number. Verify your number with a one-time code.",
+      "Create a RasoiGo account and verify your contact details.",
     points: [
-      "Sign in securely with a code sent to your WhatsApp",
+      "Sign in securely with a one-time code",
       "Groceries stay in your hands",
       "RasoiGo is starting in Pune",
     ],
@@ -139,11 +140,13 @@ export default async function MarketingPage({
   if (!page) notFound();
 
   if (slug === "register") {
+    await connection();
+    const emailOtpEnabled = validateEnvironment().EMAIL_OTP_ENABLED === "true";
     return (
       <>
         <SiteHeader />
         <main className="mx-auto min-h-[65vh] max-w-7xl px-5 py-12 md:px-8 md:py-20">
-          <CustomerRegistrationForm />
+          <CustomerRegistrationForm emailOtpEnabled={emailOtpEnabled} />
         </main>
         <SiteFooter />
       </>
@@ -151,11 +154,18 @@ export default async function MarketingPage({
   }
 
   if (slug === "login") {
+    await connection();
+    const environment = validateEnvironment();
     return (
       <>
         <SiteHeader />
         <main className="mx-auto min-h-[65vh] max-w-7xl px-5 py-12 md:px-8 md:py-20">
-          <CustomerLoginForm />
+          <CustomerLoginForm
+            emailOtpEnabled={environment.EMAIL_OTP_ENABLED === "true"}
+            legacyPhoneOtpEnabled={
+              environment.LEGACY_PHONE_OTP_ENABLED === "true"
+            }
+          />
         </main>
         <SiteFooter />
       </>
@@ -231,8 +241,8 @@ export default async function MarketingPage({
             )}
             {slug === "become-a-cook" && (
               <p className="text-on-primary-subtle mt-4 text-sm">
-                Applied already? Sign in with your verified mobile number to
-                check approval and open your schedule.
+                Applied already? Sign in to check approval and open your
+                schedule.
               </p>
             )}
           </div>

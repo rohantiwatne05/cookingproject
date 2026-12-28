@@ -5,16 +5,24 @@ import { CookSchedule } from "@/components/portals/cook-schedule";
 import { listCookSchedule } from "@/lib/database/cook-bookings";
 import { requireCookSession } from "@/lib/supabase/cook-session";
 import { getNextCookVisit } from "@/lib/cook-schedule";
+import { listPortalOccurrenceVisits } from "@/lib/database/portal-occurrence-visits";
 
 export default async function CookDashboardPage() {
   const { supabase, userId, application } = await requireCookSession();
-  const scheduleResult = await listCookSchedule(supabase, userId);
+  const [scheduleResult, visitsResult] = await Promise.all([
+    listCookSchedule(supabase, userId),
+    listPortalOccurrenceVisits(supabase),
+  ]);
 
   if (scheduleResult.error) {
     throw new Error("Unable to load your cook schedule.", {
       cause: scheduleResult.error,
     });
   }
+  if (visitsResult.error)
+    throw new Error("Unable to load visit progress.", {
+      cause: visitsResult.error,
+    });
 
   const bookings = scheduleResult.data ?? [];
   const now = new Date();
@@ -68,9 +76,7 @@ export default async function CookDashboardPage() {
             <ChefHat size={19} aria-hidden="true" />
           </span>
           <p className="mt-5 font-serif text-3xl">{bookings.length}</p>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Confirmed bookings
-          </p>
+          <p className="text-muted-foreground mt-1 text-sm">Schedule entries</p>
         </div>
         <div className="rg-card p-6">
           <span className="bg-clay-soft text-accent grid size-10 place-items-center rounded-full">
@@ -101,7 +107,11 @@ export default async function CookDashboardPage() {
             Full schedule
           </Link>
         </div>
-        <CookSchedule bookings={scheduleResult.data ?? []} limit={3} />
+        <CookSchedule
+          bookings={scheduleResult.data ?? []}
+          occurrenceVisits={visitsResult.data ?? []}
+          limit={3}
+        />
       </section>
     </PortalShell>
   );

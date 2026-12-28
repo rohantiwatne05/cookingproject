@@ -8,7 +8,10 @@ import {
   searchCooksForReschedule,
   type AvailableCookOption,
 } from "@/app/actions/customer-bookings";
-import type { CustomerBookingForManagement } from "@/lib/database/customer-bookings";
+import type {
+  CustomerBookingForManagement,
+  CustomerOccurrenceSummary,
+} from "@/lib/database/customer-bookings";
 import {
   customerBookingScheduleChangeSchema,
   getTodayInIndia,
@@ -20,9 +23,11 @@ type AssignmentMode = "keep" | "choose" | "auto";
 export function CustomerBookingControls({
   booking,
   canChange,
+  occurrenceSummary,
 }: {
   booking: CustomerBookingForManagement;
   canChange: boolean;
+  occurrenceSummary: CustomerOccurrenceSummary;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -40,6 +45,11 @@ export function CustomerBookingControls({
   const [assignmentMode, setAssignmentMode] = useState<AssignmentMode>("keep");
   const [cookId, setCookId] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const occurrenceCount =
+    occurrenceSummary.planned_count +
+    occurrenceSummary.scheduled_count +
+    occurrenceSummary.completed_count +
+    occurrenceSummary.cancelled_count;
 
   function getScheduleChange(): CustomerBookingScheduleChange {
     if (booking.schedule_type === "one_time") {
@@ -172,22 +182,24 @@ export function CustomerBookingControls({
       )}
 
       <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          aria-expanded={isRescheduling}
-          aria-controls={
-            isRescheduling ? `reschedule-${booking.id}` : undefined
-          }
-          onClick={() => {
-            setIsRescheduling((current) => !current);
-            setConfirmingCancellation(false);
-            invalidateAvailability();
-          }}
-          disabled={isPending}
-          className="border-border text-foreground hover:bg-muted focus-visible:outline-primary rounded-full border px-4 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
-        >
-          {isRescheduling ? "Close rescheduling" : "Reschedule"}
-        </button>
+        {occurrenceCount === 0 && (
+          <button
+            type="button"
+            aria-expanded={isRescheduling}
+            aria-controls={
+              isRescheduling ? `reschedule-${booking.id}` : undefined
+            }
+            onClick={() => {
+              setIsRescheduling((current) => !current);
+              setConfirmingCancellation(false);
+              invalidateAvailability();
+            }}
+            disabled={isPending}
+            className="border-border text-foreground hover:bg-muted focus-visible:outline-primary rounded-full border px-4 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
+          >
+            {isRescheduling ? "Close rescheduling" : "Reschedule"}
+          </button>
+        )}
         {!confirmingCancellation && (
           <button
             type="button"
@@ -203,6 +215,12 @@ export function CustomerBookingControls({
           </button>
         )}
       </div>
+      {occurrenceCount > 0 && (
+        <p className="text-muted-foreground mt-3 text-sm">
+          This booking has individual visits. Contact support to change its
+          schedule.
+        </p>
+      )}
 
       {confirmingCancellation && (
         <div
@@ -213,6 +231,17 @@ export function CustomerBookingControls({
           <p className="text-sm font-semibold">
             Cancel this booking? It will remain in your booking history.
           </p>
+          {occurrenceCount > 0 && (
+            <p className="mt-2 text-sm">
+              Visits: {occurrenceSummary.planned_count} planned,{" "}
+              {occurrenceSummary.scheduled_count} scheduled,{" "}
+              {occurrenceSummary.completed_count} completed,{" "}
+              {occurrenceSummary.cancelled_count} cancelled.{" "}
+              {occurrenceSummary.future_cancellable_count} future visits will be
+              cancelled. Completed and past visits will be kept. A visit in
+              progress requires support.
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap gap-3">
             <button
               type="button"

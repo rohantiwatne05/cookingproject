@@ -1,5 +1,6 @@
 import { CookApplicationDecision } from "@/components/portals/cook-application-decision";
 import { PortalShell } from "@/components/portals/portal-shell";
+import { AdminCookDocuments } from "@/components/portals/admin-cook-documents";
 import { listPendingCookApplications } from "@/lib/database/cook-applications";
 import type { CookApplication } from "@/lib/database/cook-applications";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -188,6 +189,7 @@ export async function AdminCookReview({
           ))}
         </ol>
       )}
+      <AdminCookDocuments admin={admin} />
     </PortalShell>
   );
 }

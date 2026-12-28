@@ -40,4 +40,23 @@ describe("customerAddressSchema", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("accepts an optional locality and rejects malformed locality IDs", () => {
+    expect(
+      customerAddressSchema.parse({ ...validAddress, serviceAreaId: "" })
+        .serviceAreaId,
+    ).toBeNull();
+    expect(
+      customerAddressSchema.parse({
+        ...validAddress,
+        serviceAreaId: "e8000000-0000-4000-8000-000000000003",
+      }).serviceAreaId,
+    ).toBe("e8000000-0000-4000-8000-000000000003");
+    expect(
+      customerAddressSchema.safeParse({
+        ...validAddress,
+        serviceAreaId: "not-an-id",
+      }).success,
+    ).toBe(false);
+  });
 });

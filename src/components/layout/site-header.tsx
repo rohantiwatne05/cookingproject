@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Menu, X } from "lucide-react";
+import { BrandMark } from "@/components/layout/brand-mark";
 
 const links = [
   { label: "How it works", href: "/how-it-works" },
@@ -35,12 +36,7 @@ export function SiteHeader() {
           className="flex shrink-0 items-center gap-2.5"
           aria-label="RasoiGo home"
         >
-          <span className="bg-primary text-on-primary grid size-10 place-items-center rounded-full text-sm font-extrabold shadow-sm">
-            R
-          </span>
-          <span className="text-xl font-extrabold tracking-[-0.06em]">
-            rasoi<span className="text-accent">go</span>
-          </span>
+          <BrandMark />
         </Link>
 
         <nav

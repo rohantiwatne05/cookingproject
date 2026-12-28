@@ -156,6 +156,32 @@ describe("booking duration", () => {
   it("calculates end time and rejects durations that cross midnight", () => {
     expect(getBookingEndTime("09:00", 4)).toBe("10:30");
     expect(getBookingEndTime("23:00", 4)).toBeNull();
+    expect(getBookingEndTime("09:00", 2, 105)).toBe("10:45");
+    expect(getBookingEndTime("22:30", 2, 105)).toBeNull();
+  });
+
+  it("accepts only supported optional durations for new requests", () => {
+    const request = {
+      ...commonFields,
+      frequency: "one_time",
+      serviceDate: "2030-01-05",
+      subscriptionStartDate: null,
+      weeklySchedule: null,
+    };
+    for (const duration of [90, 105, 120]) {
+      expect(
+        customerBookingRequestSchema.safeParse({
+          ...request,
+          serviceDurationMinutes: duration,
+        }).success,
+      ).toBe(true);
+    }
+    expect(
+      customerBookingRequestSchema.safeParse({
+        ...request,
+        serviceDurationMinutes: 100,
+      }).success,
+    ).toBe(false);
   });
 });
 
@@ -170,6 +196,12 @@ describe("customerBookingMenuSelectionSchema", () => {
   });
 
   it("rejects malformed or repeated item IDs", () => {
+    expect(
+      customerBookingMenuSelectionSchema.safeParse({
+        dishIds: [],
+        extraIds: ["3e3ed75a-cacc-4716-8185-2ab184632d18"],
+      }).success,
+    ).toBe(false);
     expect(
       customerBookingMenuSelectionSchema.safeParse({
         dishIds: [],

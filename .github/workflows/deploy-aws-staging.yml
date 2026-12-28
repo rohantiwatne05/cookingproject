@@ -1,0 +1,121 @@
+name: Deploy AWS staging
+
+on:
+  push:
+    branches: [release/2.0.0]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws-staging
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    if: github.ref == 'refs/heads/release/2.0.0'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
+      ECS_CONTAINER_NAME: ${{ vars.ECS_CONTAINER_NAME }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check staging configuration
+        run: |
+          test -n "$AWS_REGION" || { echo "::error::Missing AWS_REGION"; exit 1; }
+          test -n "$AWS_ROLE_ARN" || { echo "::error::Missing AWS_ROLE_ARN"; exit 1; }
+          test -n "$ECR_REPOSITORY" || { echo "::error::Missing ECR_REPOSITORY"; exit 1; }
+          test -n "$ECS_CLUSTER" || { echo "::error::Missing ECS_CLUSTER"; exit 1; }
+          test -n "$ECS_SERVICE" || { echo "::error::Missing ECS_SERVICE"; exit 1; }
+          test -n "$ECS_CONTAINER_NAME" || { echo "::error::Missing ECS_CONTAINER_NAME"; exit 1; }
+          test -n "$NEXT_PUBLIC_SUPABASE_URL" || { echo "::error::Missing NEXT_PUBLIC_SUPABASE_URL"; exit 1; }
+          test -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY" || { echo "::error::Missing NEXT_PUBLIC_SUPABASE_ANON_KEY"; exit 1; }
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Check the target service
+        id: service
+        run: |
+          service="$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" --output json)"
+          echo "$service" | jq -e '.failures | length == 0' >/dev/null
+          task_definition="$(echo "$service" | jq -er '.services[0] | select(.status == "ACTIVE" and .desiredCount > 0 and .deploymentController.type == "ECS") | .taskDefinition')"
+          echo "task_definition=$task_definition" >> "$GITHUB_OUTPUT"
+      - name: Sign in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and verify container
+        id: image
+        env:
+          ECR_REGISTRY: ${{ steps.ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          image="$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          docker build --platform linux/amd64 \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL \
+            --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY \
+            --tag "$image" .
+          container="$(docker run -d -p 127.0.0.1::3000 \
+            -e NEXT_PUBLIC_SUPABASE_URL -e NEXT_PUBLIC_SUPABASE_ANON_KEY "$image")"
+          trap 'docker rm -f "$container" >/dev/null' EXIT
+          port="$(docker port "$container" 3000/tcp | cut -d: -f2)"
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent "http://127.0.0.1:$port/api/health" >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            docker logs "$container"
+            echo "::error::Container did not become healthy."
+            exit 1
+          fi
+          curl --fail --silent "http://127.0.0.1:$port/" >/dev/null
+          docker push "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - name: Render task definition
+        id: task
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition-arn: ${{ steps.service.outputs.task_definition }}
+          container-name: ${{ env.ECS_CONTAINER_NAME }}
+          image: ${{ steps.image.outputs.image }}
+          environment-variables: |
+            NEXT_PUBLIC_SUPABASE_URL=${{ env.NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ env.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      - name: Deploy to ECS
+        id: deploy
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.task.outputs.task-definition }}
+          cluster: ${{ env.ECS_CLUSTER }}
+          service: ${{ env.ECS_SERVICE }}
+          wait-for-service-stability: true
+      - name: Verify the new deployment remained active
+        env:
+          EXPECTED_TASK_DEFINITION: ${{ steps.deploy.outputs.task-definition-arn }}
+        run: |
+          aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" --output json |
+            jq -e --arg task "$EXPECTED_TASK_DEFINITION" '
+              (.failures | length == 0) and
+              (.services | length == 1) and
+              (.services[0] | .taskDefinition == $task and .desiredCount > 0 and .runningCount >= .desiredCount)
+            ' >/dev/null

@@ -12,18 +12,25 @@ import {
 } from "lucide-react";
 import {
   createCustomerBooking,
+  previewOneTimeQuote,
   searchAvailableCooks,
   type AvailableCookOption,
 } from "@/app/actions/customer-bookings";
 import { FoodCatalogueBrowser } from "@/components/catalogue/food-catalogue-browser";
 import type { CustomerAddress } from "@/lib/database/customer-addresses";
+import type { BookingQuotePreview } from "@/lib/database/customer-bookings";
 import type { CatalogueMeal } from "@/lib/catalogue/model";
+import {
+  getBookingRequestStorageKey,
+  getOrCreateBookingRequestId,
+} from "@/lib/booking-request-id";
 import {
   formatIndianRupees,
   getBookingPricing,
   type ServiceBasePrices,
 } from "@/lib/pricing";
 import { BookingReviewSummary } from "@/components/portals/booking-review-summary";
+import { MonthlyPackageEstimator } from "@/components/portals/monthly-package-estimator";
 import {
   bookingPartySizeOptions,
   customerBookingRequestSchema,
@@ -53,6 +60,7 @@ export function CustomerBookingForm({
   selectedMenuItems: initialMenuItems,
   meals,
   basePrices,
+  enabledDurations,
 }: {
   addresses: CustomerAddress[];
   initialScheduleType: "one_time" | "recurring";
@@ -61,6 +69,7 @@ export function CustomerBookingForm({
   selectedMenuItems: BookingMenuItemSnapshot[];
   meals: CatalogueMeal[];
   basePrices: ServiceBasePrices;
+  enabledDurations: number[];
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -81,6 +90,9 @@ export function CustomerBookingForm({
   >(initialScheduleType === "recurring" ? "weekdays" : null);
   const [startTime, setStartTime] = useState("09:00");
   const [partySize, setPartySize] = useState<number | null>(null);
+  const [serviceDurationMinutes, setServiceDurationMinutes] = useState<
+    number | null
+  >(null);
   const [hasCookCandidates, setHasCookCandidates] = useState(false);
   const [cooks, setCooks] = useState<AvailableCookOption[] | null>(null);
   const [assignmentMode, setAssignmentMode] =
@@ -88,6 +100,10 @@ export function CustomerBookingForm({
   const [cookId, setCookId] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [isReviewing, setIsReviewing] = useState(false);
+  const [reviewedQuote, setReviewedQuote] =
+    useState<BookingQuotePreview | null>(null);
+  const [requestId, setRequestId] = useState<string | null>(null);
+  const [requestStorageKey, setRequestStorageKey] = useState<string | null>(null);
   const dishesById = useMemo(
     () =>
       new Map(
@@ -117,11 +133,15 @@ export function CustomerBookingForm({
     setCookId("");
     setNotice(null);
     setIsReviewing(false);
+    setReviewedQuote(null);
+    setRequestId(null);
+    setRequestStorageKey(null);
   }
 
   function invalidateScheduleSearch() {
     invalidateSearch();
     setPartySize(null);
+    setServiceDurationMinutes(null);
     setHasCookCandidates(false);
   }
 
@@ -156,6 +176,7 @@ export function CustomerBookingForm({
     const result = customerBookingRequestSchema.safeParse({
       addressId,
       partySize: requestedPartySize,
+      serviceDurationMinutes,
       frequency,
       serviceDate: frequency === "one_time" ? serviceDate : null,
       subscriptionStartDate:
@@ -255,22 +276,47 @@ export function CustomerBookingForm({
           dishIds: selectedDishIdsState,
           extraIds: selectedExtraIdsState,
         },
+        reviewedQuote && requestId
+          ? {
+              requestId,
+              basePrice: reviewedQuote.base_price,
+              total: reviewedQuote.total,
+            }
+          : undefined,
       );
 
       if (result.error) {
         setNotice(result.error);
+        if (result.error.includes("price changed")) {
+          setIsReviewing(false);
+          setReviewedQuote(null);
+          setRequestId(null);
+        }
         return;
       }
       if (!result.bookingId) {
         throw new Error("The confirmed booking response is missing its ID.");
       }
 
+      if (requestStorageKey) {
+        try {
+          sessionStorage.removeItem(requestStorageKey);
+        } catch (error) {
+          if (!(error instanceof DOMException)) throw error;
+          setNotice(
+            "Your booking is confirmed. Open Bookings to view it; retry information could not be cleared.",
+          );
+          return;
+        }
+      }
       router.push("/customer/bookings");
     });
   }
 
   const selectedDuration =
-    partySize === null ? null : getBookingDurationMinutes(partySize);
+    partySize === null
+      ? null
+      : (serviceDurationMinutes ?? getBookingDurationMinutes(partySize));
   const selectedWeeklySchedule = weeklyScheduleOptions.find(
     ({ value }) => value === weeklySchedule,
   );
@@ -290,32 +336,38 @@ export function CustomerBookingForm({
   const selectedAddress = addresses.find((address) => address.id === addressId);
   const selectedCook = cooks?.find((cook) => cook.id === cookId) ?? null;
   const selectedEndTime =
-    partySize === null ? null : getBookingEndTime(startTime, partySize);
+    partySize === null
+      ? null
+      : getBookingEndTime(startTime, partySize, serviceDurationMinutes);
 
   if (addresses.length === 0) {
     return (
-      <div className="border-border bg-background mt-8 rounded-2xl border p-6">
-        <p className="font-semibold">Add a service address first</p>
-        <p className="text-muted-foreground mt-2 leading-relaxed">
-          We use the address PIN code to find cooks who serve your area.
-        </p>
-        <Link
-          href="/customer/addresses"
-          className="text-primary mt-4 inline-flex font-bold underline underline-offset-4"
-        >
-          Manage saved addresses
-        </Link>
+      <div className="mt-8 max-w-3xl">
+        <MonthlyPackageEstimator enabledDurations={enabledDurations} />
+        <div className="border-border bg-background mt-7 rounded-2xl border p-6">
+          <p className="font-semibold">Add a service address first</p>
+          <p className="text-muted-foreground mt-2 leading-relaxed">
+            We use the address PIN code to find cooks who serve your area.
+          </p>
+          <Link
+            href="/customer/addresses"
+            className="text-primary mt-4 inline-flex font-bold underline underline-offset-4"
+          >
+            Manage saved addresses
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="mt-8 max-w-3xl">
+      <MonthlyPackageEstimator enabledDurations={enabledDurations} />
       <form
         onSubmit={
           hasCookCandidates ? findCooksForPartySize : findMinimumDurationCooks
         }
-        className="space-y-7"
+        className="mt-7 space-y-7"
       >
         <fieldset
           disabled={isPending}
@@ -596,6 +648,37 @@ export function CustomerBookingForm({
                   ),
                 )}
               </select>
+              {enabledDurations.length > 0 && partySize !== null && (
+                <div className="mt-4">
+                  <label
+                    htmlFor="booking-duration"
+                    className="text-sm font-bold"
+                  >
+                    Cooking duration
+                  </label>
+                  <select
+                    id="booking-duration"
+                    className="rg-field mt-2"
+                    value={serviceDurationMinutes ?? ""}
+                    onChange={(event) => {
+                      invalidateSearch();
+                      setServiceDurationMinutes(
+                        event.target.value ? Number(event.target.value) : null,
+                      );
+                    }}
+                  >
+                    <option value="">
+                      Use group-size duration (
+                      {getBookingDurationMinutes(partySize)} min)
+                    </option>
+                    {enabledDurations.map((minutes) => (
+                      <option key={minutes} value={minutes}>
+                        {minutes} min
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               {selectedDuration !== null && (
                 <>
                   <p className="text-muted-foreground mt-3 text-sm">
@@ -612,18 +695,14 @@ export function CustomerBookingForm({
                           groceries excluded
                         </p>
                       </div>
-                      <p>
-                        <span className="text-muted-foreground text-sm line-through">
-                          {formatIndianRupees(bookingPricing.originalPrice)}
-                        </span>
-                        <span className="text-foreground ml-2 font-serif text-2xl font-bold">
-                          {formatIndianRupees(bookingPricing.launchPrice)}
-                        </span>
+                      <p className="text-foreground font-serif text-2xl font-bold">
+                        {formatIndianRupees(bookingPricing.launchPrice)}
                       </p>
                     </div>
                     <p className="text-muted-foreground mt-3 text-xs leading-relaxed">
-                      Payment is not collected yet. This amount is based on the
-                      selected cooking duration.
+                      Payment is not collected yet. This estimate is based on
+                      the selected cooking duration. Taxes and fees are not
+                      included.
                     </p>
                   </div>
                 </>
@@ -772,8 +851,17 @@ export function CustomerBookingForm({
                     <div className="text-muted-foreground mt-3 space-y-2 text-sm leading-relaxed">
                       {cook.bio && <p>{cook.bio}</p>}
                       <p>
-                        Available {cook.available_from.slice(0, 5)}–
+                        Morning: {cook.available_from.slice(0, 5)}–
                         {cook.available_to.slice(0, 5)} IST
+                        {cook.evening_available_from &&
+                          cook.evening_available_to && (
+                            <>
+                              {" "}
+                              · Evening:{" "}
+                              {cook.evening_available_from.slice(0, 5)}–
+                              {cook.evening_available_to.slice(0, 5)} IST
+                            </>
+                          )}
                       </p>
                       <p>
                         Service PIN codes:{" "}
@@ -799,7 +887,44 @@ export function CustomerBookingForm({
                   return;
                 }
                 setNotice(null);
-                setIsReviewing(true);
+                if (frequency !== "one_time") {
+                  setIsReviewing(true);
+                  return;
+                }
+                const request = bookingRequest(partySize);
+                if (!request) return;
+                startTransition(async () => {
+                  const result = await previewOneTimeQuote(request);
+                  if (result.error || !result.quote) {
+                    setNotice(result.error ?? "Unable to load the price.");
+                    return;
+                  }
+                  const key = getBookingRequestStorageKey({
+                    request,
+                    assignmentMode,
+                    cookId: assignmentMode === "choose" ? cookId : null,
+                    dishIds: selectedDishIdsState,
+                    extraIds: selectedExtraIdsState,
+                  });
+                  let id: string;
+                  try {
+                    id = getOrCreateBookingRequestId(
+                      sessionStorage,
+                      key,
+                      () => crypto.randomUUID(),
+                    );
+                  } catch (error) {
+                    if (!(error instanceof DOMException)) throw error;
+                    setNotice(
+                      "We couldn't save retry information. Allow browser session storage and try again.",
+                    );
+                    return;
+                  }
+                  setReviewedQuote(result.quote);
+                  setRequestStorageKey(key);
+                  setRequestId(id);
+                  setIsReviewing(true);
+                });
               }}
               disabled={
                 isPending ||
@@ -823,6 +948,7 @@ export function CustomerBookingForm({
         cooks.length > 0 &&
         selectedAddress &&
         selectedEndTime &&
+        selectedDuration !== null &&
         partySize !== null && (
           <BookingReviewSummary
             address={selectedAddress}
@@ -834,10 +960,12 @@ export function CustomerBookingForm({
             startTime={startTime}
             endTime={selectedEndTime}
             partySize={partySize}
+            durationMinutes={selectedDuration}
             menuItems={selectedMenuItems}
             cookName={selectedCook?.display_name ?? null}
             autoAssigned={assignmentMode === "auto"}
             pricing={bookingPricing}
+            reviewedQuote={reviewedQuote}
             isPending={isPending}
             onConfirm={confirmBooking}
             onEdit={() => setIsReviewing(false)}

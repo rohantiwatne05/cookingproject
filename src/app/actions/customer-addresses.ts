@@ -29,6 +29,7 @@ function parseAddress(formData: FormData) {
     city: formData.get("city"),
     state: formData.get("state"),
     postalCode: formData.get("postalCode"),
+    serviceAreaId: formData.get("serviceAreaId"),
   });
 }
 
@@ -53,6 +54,13 @@ export async function addCustomerAddress(
 
   const { error } = await insertCustomerAddress(supabase, parsed.data);
   if (error) {
+    if (error.message.includes("active locality matching")) {
+      return {
+        status: "error",
+        message: "Choose an active locality matching your city, state and PIN.",
+        fieldErrors: { serviceAreaId: ["Choose a matching locality."] },
+      };
+    }
     return {
       status: "error",
       message:
@@ -89,8 +97,16 @@ export async function editCustomerAddress(
     userId,
     parsedId.data,
     parsed.data,
+    formData.has("serviceAreaId"),
   );
   if (error) {
+    if (error.message.includes("active locality matching")) {
+      return {
+        status: "error",
+        message: "Choose an active locality matching your city, state and PIN.",
+        fieldErrors: { serviceAreaId: ["Choose a matching locality."] },
+      };
+    }
     return {
       status: "error",
       message:

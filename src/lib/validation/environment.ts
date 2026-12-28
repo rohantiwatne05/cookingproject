@@ -15,6 +15,14 @@ const environmentSchema = z.object({
     (value) => (value === "" ? undefined : value),
     z.string().optional(),
   ),
+  EMAIL_OTP_ENABLED: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.enum(["true", "false"]).optional(),
+  ),
+  LEGACY_PHONE_OTP_ENABLED: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.enum(["true", "false"]).optional(),
+  ),
 });
 
 export function validateEnvironment(

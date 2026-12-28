@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireCookSession } from "@/lib/supabase/cook-session";
 import {
   cookAvailabilityUpdateSchema,
+  cookLocalitiesSchema,
   cookProfileUpdateSchema,
   cookSkillsUpdateSchema,
 } from "@/lib/validation/cook-portal";
@@ -89,6 +90,8 @@ export async function updateCookAvailability(
     availableWeekdays: formData.getAll("availableWeekdays"),
     availableFrom: formData.get("availableFrom"),
     availableTo: formData.get("availableTo"),
+    eveningFrom: formData.get("eveningFrom"),
+    eveningTo: formData.get("eveningTo"),
   });
   if (!parsed.success) {
     return {
@@ -105,15 +108,10 @@ export async function updateCookAvailability(
     p_available_weekdays: parsed.data.availableWeekdays,
     p_available_from: parsed.data.availableFrom,
     p_available_to: parsed.data.availableTo,
+    p_evening_from: parsed.data.eveningFrom,
+    p_evening_to: parsed.data.eveningTo,
   });
   if (error) {
-    if (error.message.includes("confirmed booking")) {
-      return {
-        status: "error",
-        message:
-          "This change conflicts with a confirmed booking. Keep the existing hours or ask support for help.",
-      };
-    }
     return {
       status: "error",
       message: "We couldn't update your availability. Please try again.",
@@ -126,4 +124,37 @@ export async function updateCookAvailability(
     status: "success",
     message: "Your service areas and availability are updated.",
   };
+}
+
+export async function updateCookServiceAreas(
+  _previousState: CookPortalState,
+  formData: FormData,
+): Promise<CookPortalState> {
+  const parsed = cookLocalitiesSchema.safeParse({
+    serviceAreaIds: formData.getAll("serviceAreaIds"),
+    primaryId: formData.get("primaryId"),
+  });
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Choose your localities and select one as your primary locality.",
+    };
+  }
+
+  const { supabase } = await requireCookSession();
+  const { error } = await supabase.rpc("update_cook_localities", {
+    p_service_area_ids: parsed.data.serviceAreaIds,
+    p_primary_service_area_id: parsed.data.primaryId,
+  });
+  if (error) {
+    return {
+      status: "error",
+      message:
+        "We couldn't save your localities. Refresh the page and try again.",
+    };
+  }
+
+  revalidatePath("/cook/availability");
+  revalidatePath("/admin/workforce");
+  return { status: "success", message: "Your localities are updated." };
 }

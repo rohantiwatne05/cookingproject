@@ -13,10 +13,12 @@ import {
   MessageSquareMore,
   Sparkles,
   UserRound,
+  Users,
   Utensils,
   type LucideIcon,
 } from "lucide-react";
 import { signOutPortal } from "@/app/actions/customer-sign-out";
+import { BrandMark } from "@/components/layout/brand-mark";
 
 type PortalKind = "customer" | "cook" | "admin";
 type PortalLink = { label: string; href: string; icon?: LucideIcon };
@@ -32,6 +34,11 @@ const portalLinks: Record<PortalKind, PortalLink[]> = {
   cook: [
     { label: "Dashboard", href: "/cook/dashboard", icon: LayoutDashboard },
     { label: "Schedule", href: "/cook/schedule", icon: CalendarDays },
+    {
+      label: "Completed visits",
+      href: "/cook/completed-visits",
+      icon: CalendarDays,
+    },
     { label: "Earnings", href: "/cook/earnings", icon: Banknote },
     { label: "Profile", href: "/cook/profile", icon: UserRound },
     { label: "Skills", href: "/cook/skills", icon: Sparkles },
@@ -46,12 +53,19 @@ const portalLinks: Record<PortalKind, PortalLink[]> = {
     { label: "Overview", href: "/admin", icon: LayoutDashboard },
     { label: "Customers", href: "/admin/customers", icon: UserRound },
     { label: "Cooks", href: "/admin/cooks", icon: ChefHat },
+    { label: "Workforce", href: "/admin/workforce", icon: Users },
+    { label: "Leave", href: "/admin/leave", icon: CalendarDays },
     {
       label: "Cook verification",
       href: "/admin/cook-verification",
       icon: CircleUserRound,
     },
     { label: "Bookings", href: "/admin/bookings", icon: CalendarDays },
+    {
+      label: "Completed visits",
+      href: "/admin/completed-visits",
+      icon: CalendarDays,
+    },
     { label: "Subscriptions", href: "/admin/subscriptions", icon: Clock3 },
     { label: "Pricing", href: "/admin/pricing", icon: IndianRupee },
     { label: "Payments", href: "/admin/payments", icon: Banknote },
@@ -87,8 +101,12 @@ const adminDescriptions: Record<string, string> = {
     "A quick view of bookings, cook readiness, and work needing attention.",
   customers: "Browse customer accounts and their booking activity.",
   cooks: "Review approved cooks and the PIN codes they serve.",
+  workforce: "Review cook availability, assignments and locality coverage.",
+  leave: "Review cook leave requests and confirmed booking conflicts.",
   "cook-verification": "Review new cook applications before approving access.",
   bookings: "Find customer visits and review their current assignments.",
+  "completed-visits":
+    "Review service dates and the verified start and finish times for completed visits.",
   subscriptions: "Review weekly and monthly recurring booking series.",
   pricing: "Set the customer-facing launch base prices for cooking visits.",
   payments: "Manage cook payout settings and offline settlement records.",
@@ -119,7 +137,9 @@ export function PortalShell({
         ? (customerDescriptions[section] ?? descriptions.customer)
         : section === "schedule"
           ? "Your confirmed visits, customer menus, service addresses, and live visit timers."
-          : "Prepare for your next visit and keep your confirmed cooking schedule in one place.";
+          : section === "completed-visits"
+            ? "Review visits saved after customers verify cooking has finished."
+            : "Prepare for your next visit and keep your confirmed cooking schedule in one place.";
 
   return (
     <main className="bg-background portal-wash min-h-screen">
@@ -135,12 +155,7 @@ export function PortalShell({
             }
             className="flex items-center gap-2.5 text-xl font-extrabold tracking-[-0.06em]"
           >
-            <span className="bg-primary text-on-primary grid size-9 place-items-center rounded-full text-sm tracking-normal shadow-sm">
-              R
-            </span>
-            <span>
-              rasoi<span className="text-accent">go</span>
-            </span>
+            <BrandMark />
           </Link>
           <div className="flex items-center gap-2">
             <span className="border-saffron/20 bg-sun-soft/60 text-foreground inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[11px] font-extrabold tracking-[0.12em] uppercase">

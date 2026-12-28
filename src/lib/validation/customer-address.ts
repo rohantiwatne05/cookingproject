@@ -22,6 +22,10 @@ export const customerAddressSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{6}$/, "Enter a 6-digit PIN code."),
+  serviceAreaId: z
+    .union([z.uuid(), z.literal(""), z.null()])
+    .optional()
+    .transform((value) => value || null),
 });
 
 export const customerAddressIdSchema = z.uuid();

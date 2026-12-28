@@ -45,7 +45,16 @@ enable_signup = true
 
 [auth.email]
 enable_signup = true
-enable_confirmations = false
+enable_confirmations = true
+otp_length = 6
+
+[auth.email.template.confirmation]
+subject = "Your RasoiGo verification code"
+content_path = "./supabase/templates/email-otp.html"
+
+[auth.email.template.magic_link]
+subject = "Your RasoiGo sign-in code"
+content_path = "./supabase/templates/email-otp.html"
 
 [auth.sms]
 enable_signup = true

@@ -8,9 +8,9 @@ import {
   UsersRound,
 } from "lucide-react";
 import type { CustomerAddress } from "@/lib/database/customer-addresses";
+import type { BookingQuotePreview } from "@/lib/database/customer-bookings";
 import { formatIndianRupees, type ServicePricingPlan } from "@/lib/pricing";
 import {
-  getBookingDurationMinutes,
   weeklyScheduleOptions,
   type BookingFrequency,
   type BookingMenuItemSnapshot,
@@ -36,10 +36,12 @@ export function BookingReviewSummary({
   startTime,
   endTime,
   partySize,
+  durationMinutes,
   menuItems,
   cookName,
   autoAssigned,
   pricing,
+  reviewedQuote,
   isPending,
   onConfirm,
   onEdit,
@@ -53,10 +55,12 @@ export function BookingReviewSummary({
   startTime: string;
   endTime: string;
   partySize: number;
+  durationMinutes: number;
   menuItems: BookingMenuItemSnapshot[];
   cookName: string | null;
   autoAssigned: boolean;
   pricing: ServicePricingPlan;
+  reviewedQuote?: BookingQuotePreview | null;
   isPending: boolean;
   onConfirm: () => void;
   onEdit: () => void;
@@ -64,7 +68,6 @@ export function BookingReviewSummary({
   const selectedWeeklySchedule = weeklyScheduleOptions.find(
     ({ value }) => value === weeklySchedule,
   );
-  const durationMinutes = getBookingDurationMinutes(partySize);
   const timing =
     frequency === "one_time"
       ? formatDate(serviceDate)
@@ -96,6 +99,11 @@ export function BookingReviewSummary({
           <p className="text-muted-foreground mt-1 text-sm">
             {startTime}–{endTime} IST
           </p>
+          {frequency === "monthly" && (
+            <p className="text-muted-foreground mt-2 text-sm">
+              This is one visit per month, not a 26- or 52-visit package.
+            </p>
+          )}
           {frequency !== "one_time" && firstRecurringVisitDate && (
             <p className="text-primary mt-2 text-sm font-semibold">
               First visit: {formatDate(firstRecurringVisitDate)}
@@ -138,9 +146,7 @@ export function BookingReviewSummary({
             {partySize} {partySize === 1 ? "person" : "people"}
           </p>
           <p className="text-muted-foreground mt-1 text-sm">
-            {durationMinutes === null
-              ? "Cooking duration is based on your group size."
-              : `Cooking duration: ${durationMinutes} minutes.`}
+            Cooking duration: {durationMinutes} minutes.
           </p>
         </div>
       </div>
@@ -162,26 +168,47 @@ export function BookingReviewSummary({
         </ul>
       </div>
 
-      <div className="border-border bg-background mt-4 flex flex-wrap items-end justify-between gap-4 rounded-xl border p-4">
+      <div className="border-border bg-background mt-4 rounded-xl border p-4">
         <div>
-          <p className="text-sm font-bold">{pricing.name}</p>
+          <p className="text-sm font-bold">
+            Estimated service price · {pricing.name}
+          </p>
           <p className="text-muted-foreground mt-1 text-sm">
             Groceries are provided by you and are not included.
           </p>
         </div>
-        <p>
-          <span className="text-muted-foreground text-sm line-through">
-            {formatIndianRupees(pricing.originalPrice)}
-          </span>
-          <span className="text-foreground ml-3 font-serif text-3xl font-bold">
+        {reviewedQuote && frequency === "one_time" ? (
+          <dl className="mt-4 space-y-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt>Base service price (60 minutes)</dt>
+              <dd>{formatIndianRupees(reviewedQuote.base_price)}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt>Duration adjustment</dt>
+              <dd>
+                {formatIndianRupees(
+                  reviewedQuote.per_visit_price - reviewedQuote.base_price,
+                )}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4 border-t pt-2 font-bold">
+              <dt>Estimated total · 1 visit</dt>
+              <dd>{formatIndianRupees(reviewedQuote.total)}</dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="text-foreground mt-3 font-serif text-3xl font-bold">
             {formatIndianRupees(pricing.launchPrice)}
-          </span>
-        </p>
+          </p>
+        )}
       </div>
 
       <p className="text-muted-foreground mt-4 text-sm leading-relaxed">
-        Payment is not collected yet. Confirming reserves the selected or
-        automatically assigned cook; no charge is made now.
+        {reviewedQuote && frequency === "one_time"
+          ? "The price is checked again and saved when you confirm. "
+          : "This estimate is not saved with your booking. "}
+        Taxes and fees are not included. Payment is not collected yet;
+        confirming reserves the cook without a charge now.
       </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-3">

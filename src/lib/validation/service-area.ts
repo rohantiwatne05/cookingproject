@@ -10,7 +10,7 @@ export const serviceAreaSchema = z.object({
 
 export const serviceAreaRecordSchema = serviceAreaSchema.extend({
   id: z.uuid(),
-  created_at: z.iso.datetime(),
+  created_at: z.iso.datetime({ offset: true }),
 });
 
 export type ServiceArea = z.infer<typeof serviceAreaRecordSchema>;

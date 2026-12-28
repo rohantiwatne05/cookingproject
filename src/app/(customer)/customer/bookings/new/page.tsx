@@ -7,6 +7,7 @@ import { listCustomerAddresses } from "@/lib/database/customer-addresses";
 import { listFoodCatalogue } from "@/lib/database/catalogue";
 import { getServiceBasePrices } from "@/lib/service-pricing-settings";
 import { requireCustomerSession } from "@/lib/supabase/customer-session";
+import { getServiceDurationOptions } from "@/lib/service-durations";
 import {
   customerBookingMenuSelectionSchema,
   type BookingMenuItemSnapshot,
@@ -44,11 +45,13 @@ export default async function NewCustomerBookingPage({
 
   const menuSelection = selectionResult.data;
   const { supabase, userId } = await requireCustomerSession();
-  const [addressesResult, meals, basePrices] = await Promise.all([
-    listCustomerAddresses(supabase, userId),
-    listFoodCatalogue(supabase),
-    getServiceBasePrices(),
-  ]);
+  const [addressesResult, meals, basePrices, durationOptions] =
+    await Promise.all([
+      listCustomerAddresses(supabase, userId),
+      listFoodCatalogue(supabase),
+      getServiceBasePrices(),
+      getServiceDurationOptions(supabase),
+    ]);
 
   if (addressesResult.error) {
     throw new Error("Unable to load your saved addresses.", {
@@ -120,6 +123,9 @@ export default async function NewCustomerBookingPage({
         <CustomerBookingForm
           addresses={addressesResult.data ?? []}
           basePrices={basePrices}
+          enabledDurations={durationOptions
+            .filter((option) => option.enabled)
+            .map((option) => option.minutes)}
           initialScheduleType={parsedParams.data.scheduleType ?? "one_time"}
           meals={meals}
           selectedDishIds={menuSelection.dishIds}

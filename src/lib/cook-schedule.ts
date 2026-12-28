@@ -2,6 +2,7 @@ import type { CookBookingRecord } from "@/lib/database/cook-bookings";
 import { getMonthlyVisitDate, getMonthOffset } from "@/lib/booking-recurrence";
 
 export type CookVisitWindow = {
+  serviceDate: string;
   startAt: number;
   endAt: number;
 };
@@ -44,6 +45,22 @@ function toDateKey(date: Date) {
   ].join("-");
 }
 
+export function getIndiaDateKey(now: Date) {
+  const date = getIndiaDate(now);
+  return toDateKey(new Date(Date.UTC(date.year, date.month - 1, date.day)));
+}
+
+export function getCookVisitWindowForDate(
+  booking: Pick<CookBookingRecord, "start_time" | "end_time">,
+  serviceDate: string,
+): CookVisitWindow {
+  return {
+    serviceDate,
+    startAt: toIndiaTimestamp(serviceDate, booking.start_time),
+    endAt: toIndiaTimestamp(serviceDate, booking.end_time),
+  };
+}
+
 function getDateNumber(date: string) {
   const [year, month, day] = date.split("-").map(Number);
   return Date.UTC(year, month - 1, day);
@@ -65,10 +82,7 @@ export function getNextCookVisit(
   if (booking.schedule_type === "one_time") {
     if (!booking.service_date) return null;
 
-    const visit = {
-      startAt: toIndiaTimestamp(booking.service_date, booking.start_time),
-      endAt: toIndiaTimestamp(booking.service_date, booking.end_time),
-    };
+    const visit = getCookVisitWindowForDate(booking, booking.service_date);
 
     return visit.endAt > now.getTime() ? visit : null;
   }
@@ -77,9 +91,8 @@ export function getNextCookVisit(
     return null;
   }
 
-  const today = getIndiaDate(now);
-  const todayUtc = Date.UTC(today.year, today.month - 1, today.day);
-  const todayKey = toDateKey(new Date(todayUtc));
+  const todayKey = getIndiaDateKey(now);
+  const todayUtc = getDateNumber(todayKey);
   const seriesStart =
     booking.subscription_start_date === null
       ? todayUtc
@@ -101,10 +114,7 @@ export function getNextCookVisit(
       const date = getMonthlyVisitDate(startDate, monthOffset);
       if (!date || date < todayKey) continue;
 
-      const visit = {
-        startAt: toIndiaTimestamp(date, booking.start_time),
-        endAt: toIndiaTimestamp(date, booking.end_time),
-      };
+      const visit = getCookVisitWindowForDate(booking, date);
       if (visit.endAt > now.getTime()) return visit;
     }
 
@@ -119,10 +129,7 @@ export function getNextCookVisit(
     if (!booking.weekdays.includes(weekday)) continue;
 
     const dateKey = toDateKey(candidate);
-    const visit = {
-      startAt: toIndiaTimestamp(dateKey, booking.start_time),
-      endAt: toIndiaTimestamp(dateKey, booking.end_time),
-    };
+    const visit = getCookVisitWindowForDate(booking, dateKey);
     if (visit.endAt > now.getTime()) return visit;
   }
 
